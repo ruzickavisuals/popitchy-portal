@@ -178,51 +178,79 @@
     var mine = openTasks('admin'), hot = mine.filter(function (x) { return urgency(x) === 'hot'; });
     var toCheck = st.deliveries.filter(function (d) { return d.status === 'submitted'; }), lateDel = st.deliveries.filter(function (d) { return d.status === 'waiting' && d.due && d.due < t; });
     var holds = live.filter(function (e) { return (e.stage === 'inquiry' || e.stage === 'offer') && e.hold_until && U.daysTo(e.hold_until) <= 2; });
-    var pays = st.payments.filter(function (p) { return ev(p.event_id); }), paid = pays.filter(function (p) { return p.paid_at; }), over = pays.filter(function (p) { return !p.paid_at && p.due && p.due < t; }), wait = pays.filter(function (p) { return !p.paid_at && !(p.due && p.due < t); });
-    var sum = function (a) { return a.reduce(function (x, p) { return x + p.amount; }, 0); };
+    var pays = st.payments.filter(function (x) { return ev(x.event_id) && ev(x.event_id).stage !== 'lost'; }), paid = pays.filter(function (x) { return x.paid_at; }), over = pays.filter(function (x) { return !x.paid_at && x.due && x.due < t; }), wait = pays.filter(function (x) { return !x.paid_at && !(x.due && x.due < t); });
+    var sum = function (a) { return a.reduce(function (x, y) { return x + y.amount; }, 0); };
     var doneAll = st.tasks.filter(function (x) { return x.done && ev(x.event_id); }).length, allT = st.tasks.filter(function (x) { return ev(x.event_id) && ev(x.event_id).stage !== 'lost'; }).length;
+    var worth = function (e) { return C.price(e.students, e.details).total; }, contracted = firm.reduce(function (x, e) { return x + worth(e); }, 0);
     var alerts = [];
-    inqs.forEach(function (e) { alerts.push(['p', 'mail', 'Nová poptávka: ' + e.title + (e.date ? ' na ' + U.date(e.date, true) : ''), e.id]); });
-    holds.forEach(function (e) { alerts.push(['w', 'clock', (U.daysTo(e.hold_until) < 0 ? 'Rezervace vypršela: ' : 'Rezervace končí ' + U.when(e.hold_until) + ': ') + e.title, e.id]); });
-    toCheck.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['l', 'box', 'Zkontrolovat a zveřejnit: ' + d.title + ' (' + e.title + ')', e.id + '/vystupy']); });
-    lateDel.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['p', 'warn', 'Výstup po termínu: ' + d.title + ' (' + e.title + ')', e.id + '/vystupy']); });
-    over.forEach(function (p) { var e = ev(p.event_id); if (e) alerts.push(['p', 'coin', 'Nezaplaceno: ' + p.label + ' ' + U.kc(p.amount) + ' (' + e.title + ')', e.id + '/platby']); });
-
+    inqs.forEach(function (e) { alerts.push(['p', 'mail', 'Nová poptávka', e.title + (e.date ? ' · ' + U.date(e.date, true) : ''), e.id]); });
+    holds.forEach(function (e) { alerts.push(['w', 'clock', U.daysTo(e.hold_until) < 0 ? 'Rezervace vypršela' : 'Rezervace končí ' + U.when(e.hold_until), e.title, e.id]); });
+    toCheck.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['l', 'box', 'Zkontrolovat a zveřejnit', d.title + ' · ' + e.title, e.id + '/vystupy']); });
+    lateDel.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['p', 'warn', 'Výstup po termínu', d.title + ' · ' + e.title, e.id + '/vystupy']); });
+    over.forEach(function (x) { var e = ev(x.event_id); if (e) alerts.push(['p', 'coin', 'Nezaplaceno ' + U.kc(x.amount), x.label + ' · ' + e.title, e.id + '/platby']); });
     var burning = hot.length + alerts.filter(function (a) { return a[0] === 'p'; }).length;
-    var h = '<div class="dash"><div class="card focus ' + (burning ? 'is-hot' : 'is-ok') + '"><div class="grow"><span class="stage big c-' + (burning ? 'p' : 'ok') + '">' + (burning ? 'Vyžaduje pozornost' : 'Všechno pod kontrolou') + '</span><div class="focusnum"><b>' + burning + '</b><span>' + (burning === 1 ? 'věc hoří' : burning >= 2 && burning <= 4 ? 'věci hoří' : 'věcí hoří') + '</span></div><p class="small mute">' + mine.length + ' otevřených úkolů produkce · ' + firm.length + ' potvrzených plesů</p></div>' + ring(allT ? doneAll / allT : 0, 'l', Math.round(allT ? doneAll / allT * 100 : 0) + ' %', 'úkolů hotovo') + '</div>' +
-      '<div class="tiles">' + [['Nové poptávky', inqs.length, 'mail', 'p'], ['Potvrzené plesy', firm.length, 'cal', 'l'], ['Ke kontrole', toCheck.length, 'box', 'v'], ['Po splatnosti', over.length, 'coin', 'w']].map(function (x) { return '<a class="tile' + (x[1] ? '' : ' zero') + '" href="#/zakazky"><span class="ic c-' + x[3] + '">' + icon(x[2], 18) + '</span><span><b class="big">' + x[1] + '</b><span class="small mute">' + x[0] + '</span></span></a>'; }).join('') + '</div></div>';
+    var nextBall = firm.filter(function (e) { return e.date && e.date >= t; })[0], hr = new Date().getHours();
+    var hello = hr < 10 ? 'Dobré ráno' : hr < 18 ? 'Ahoj' : 'Dobrý večer';
+    var cnt = function (n, suf) { return '<span data-count="' + Math.round(n) + '"' + (suf ? ' data-suffix="' + suf + '"' : '') + '>' + (suf === 'kc' ? esc(U.kc(n)) : Math.round(n) + (suf || '')) + '</span>'; };
 
-    if (alerts.length) h += '<section>' + sh('warn', 'Hlídač hlásí') + '<div class="stack tight">' + alerts.map(function (a) { return '<a class="alert ' + a[0] + '" href="#/z/' + esc(a[3]) + '">' + icon(a[1], 18) + '<span>' + esc(a[2]) + '</span></a>'; }).join('') + '</div></section>';
-    h += urgentBlock(mine);
+    // poptávky po týdnech (posledních 8) pro křivku
+    var weeks = [0, 0, 0, 0, 0, 0, 0, 0];
+    st.events.forEach(function (e) { var d = Math.floor(-U.daysTo((e.created_at || t).slice(0, 10)) / 7); if (d >= 0 && d < 8) weeks[7 - d]++; });
+    var spark = function (arr, c) { var m = Math.max.apply(null, arr.concat([1])), pts = arr.map(function (v, i) { return (i * (100 / (arr.length - 1))).toFixed(1) + ',' + (26 - v / m * 22).toFixed(1); }).join(' '); return '<svg class="spark c-' + c + '" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="var(--c)" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'; };
+    var kpi = function (label, val, ic, c, extra, href) { return '<a class="kpi c-' + c + '" href="#/' + (href || 'zakazky') + '"><span class="ic solid">' + icon(ic, 18) + '</span><b class="big">' + val + '</b><span class="small">' + esc(label) + '</span>' + (extra || '') + '</a>'; };
 
-    // cesta zakázek a peníze
-    var groups = [['Poptávky', ['inquiry'], 'p'], ['Nabídky', ['offer'], 'w'], ['Běží', ['signed', 'deposit', 'ready'], 'l'], ['Zpracování', ['done'], 'v'], ['Uzavřeno', ['closed'], 'n']].map(function (g) { return [live.filter(function (e) { return g[1].indexOf(e.stage) >= 0; }).length, g[2], g[0]]; });
-    h += '<section><div class="grid2 wide"><div class="card stack">' + ct('list', 'Cesta zakázek', 'l') + sbar(groups) + '<div class="legend2">' + groups.map(function (g) { return '<span class="c-' + g[1] + '"><i></i>' + esc(g[2]) + ' <b>' + g[0] + '</b></span>'; }).join('') + '</div></div>' +
-      '<div class="card stack">' + ct('coin', 'Peníze', 'w') + '<div class="money"><b class="big">' + esc(U.kc(sum(paid))) + '</b><span class="small mute">zaplaceno z ' + esc(U.kc(sum(pays))) + '</span></div>' + sbar([[sum(paid), 'ok'], [sum(wait), 'w'], [sum(over), 'p']]) + '<div class="legend2"><span class="c-ok"><i></i>Zaplaceno <b>' + esc(U.kc(sum(paid))) + '</b></span><span class="c-w"><i></i>Čeká <b>' + esc(U.kc(sum(wait))) + '</b></span><span class="c-p"><i></i>Po splatnosti <b>' + esc(U.kc(sum(over))) + '</b></span></div></div></div></section>';
+    var h = '<div class="bento">';
+    // 1) hlavní karta
+    h += '<div class="card hero ' + (burning ? 'is-hot' : 'is-ok') + ' s8"><div class="glow" aria-hidden="true"></div><div class="grow"><span class="stage big c-' + (burning ? 'p' : 'ok') + '">' + (burning ? 'Vyžaduje pozornost' : 'Všechno pod kontrolou') + '</span><h1>' + hello + ', ' + esc((st.profile.name || '').split(' ')[0] || 'vítej') + '.</h1>' +
+      '<div class="focusnum"><b>' + cnt(burning) + '</b><span>' + (burning === 1 ? 'věc hoří' : burning >= 2 && burning <= 4 ? 'věci hoří' : 'věcí hoří') + '</span></div>' +
+      '<div class="row">' + (burning ? '<a class="btn primary" href="#/prehled" data-act="toHot">Řešit to hned' + icon('back', 16) + '</a>' : '') + (nextBall ? '<a class="pillinfo" href="#/z/' + esc(nextBall.id) + '">' + icon('cal', 16) + '<span>Nejbližší ples: <b>' + esc(nextBall.title) + '</b> za ' + U.daysTo(nextBall.date) + ' dní</span></a>' : '') + '</div></div>' +
+      ring(allT ? doneAll / allT : 0, burning ? 'p' : 'ok', Math.round(allT ? doneAll / allT * 100 : 0) + ' %', 'úkolů hotovo') + '</div>';
+    // 2) čísla
+    h += '<div class="kpis s4">' + kpi('Nové poptávky', cnt(inqs.length), 'mail', 'p', spark(weeks, 'p')) + kpi('Potvrzené plesy', cnt(firm.length), 'cal', 'l') + kpi('Ke kontrole', cnt(toCheck.length), 'box', 'v') + kpi('Po splatnosti', cnt(over.length), 'coin', 'w') + '</div>';
 
-    // připravenost nejbližších plesů
-    var up = firm.filter(function (e) { return e.date && e.date >= t && e.stage !== 'closed'; }).slice(0, 4);
-    if (up.length) h += '<section>' + sh('cal', 'Připravenost plesů') + '<div class="cards">' + up.map(function (e) {
+    // 3) úkoly podle naléhavosti + 4) hlídač
+    h += '<div class="s7 col" id="hot">' + urgentBlock(mine) + '</div>';
+    h += '<div class="s5 col"><section>' + sh('warn', 'Hlídač hlásí') + (alerts.length ? '<div class="feed">' + alerts.map(function (a) { return '<a class="c-' + a[0] + '" href="#/z/' + esc(a[4]) + '"><span class="ic">' + icon(a[1], 16) + '</span><span class="grow"><b>' + esc(a[2]) + '</b><span class="small mute">' + esc(a[3]) + '</span></span>' + icon('back', 16) + '</a>'; }).join('') + '</div>' : '<div class="card soft">Nic nehoří. Všechno běží podle plánu.</div>') + '</section></div>';
+
+    // 5) tržby sezóny po měsících
+    var months = {}, MN = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
+    firm.forEach(function (e) { if (!e.date) return; var k = e.date.slice(0, 7); months[k] = months[k] || { total: 0, paid: 0, n: 0 }; months[k].total += worth(e); months[k].n++; months[k].paid += sum(st.payments.filter(function (x) { return x.event_id === e.id && x.paid_at; })); });
+    var mk = Object.keys(months).sort().slice(0, 6), mmax = Math.max.apply(null, mk.map(function (k) { return months[k].total; }).concat([1]));
+    h += '<div class="card stack s8">' + '<div class="row between">' + ct('coin', 'Tržby sezóny', 'ok') + '<div class="legend2"><span class="c-l"><i></i>Nasmlouváno</span><span class="c-ok"><i></i>Zaplaceno</span></div></div>' +
+      '<div class="nums"><div><b class="big grad">' + cnt(contracted, 'kc') + '</b><span class="small mute">nasmlouváno</span></div><div><b class="big ok">' + cnt(sum(paid), 'kc') + '</b><span class="small mute">zaplaceno</span></div><div><b class="big">' + cnt(firm.length ? contracted / firm.length : 0, 'kc') + '</b><span class="small mute">průměrná zakázka</span></div></div>' +
+      (mk.length ? '<div class="bars">' + mk.map(function (k, i) { var m = months[k]; return '<div class="barcol"><span class="small">' + Math.round(m.total / 1000) + ' tis.</span><div class="track"><i class="tot" style="height:' + Math.max(6, m.total / mmax * 100).toFixed(1) + '%;animation-delay:' + i * 80 + 'ms"><i class="pd" style="height:' + (m.total ? m.paid / m.total * 100 : 0).toFixed(1) + '%"></i></i></div><b>' + MN[+k.slice(5) - 1] + '</b><span class="small mute">' + m.n + (m.n === 1 ? ' ples' : m.n < 5 ? ' plesy' : ' plesů') + '</span></div>'; }).join('') + '</div>' : '<p class="mute">Graf se naplní po první podepsané smlouvě.</p>') +
+      sbar([[sum(paid), 'ok'], [sum(wait), 'w'], [sum(over), 'p']]) + '<div class="legend2"><span class="c-ok"><i></i>Zaplaceno <b>' + esc(U.kc(sum(paid))) + '</b></span><span class="c-w"><i></i>Čeká <b>' + esc(U.kc(sum(wait))) + '</b></span><span class="c-p"><i></i>Po splatnosti <b>' + esc(U.kc(sum(over))) + '</b></span></div></div>';
+
+    // 6) trychtýř
+    var all = st.events.length, lost = st.events.length - live.length, f1 = live.filter(function (e) { return C.stageIx(e.stage) >= 1; }).length, f3 = live.filter(function (e) { return e.stage === 'done' || e.stage === 'closed'; }).length;
+    var steps = [['Poptávky', all, 'p'], ['Nabídky', f1, 'w'], ['Podepsáno', firm.length, 'l'], ['Odjeto', f3, 'v']];
+    h += '<div class="card stack s4">' + ct('list', 'Trychtýř zakázek', 'p') + '<div class="funnel">' + steps.map(function (x, i) { return '<div class="c-' + x[2] + '"><span>' + x[0] + '</span><div class="fbar"><i style="width:' + (all ? Math.max(8, x[1] / all * 100) : 8).toFixed(1) + '%;animation-delay:' + i * 90 + 'ms"></i></div><b>' + x[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="row between small"><span class="mute">Úspěšnost poptávek</span><b class="okc">' + (all ? Math.round(firm.length / all * 100) : 0) + ' %</b></div><div class="row between small"><span class="mute">Zrušeno</span><b>' + lost + '</b></div></div>';
+
+    // 7) připravenost plesů
+    var up = firm.filter(function (e) { return e.date && e.date >= t && e.stage !== 'closed'; }).slice(0, 3);
+    if (up.length) h += '<div class="s12 col"><section>' + sh('cal', 'Připravenost plesů') + '<div class="cards">' + up.map(function (e) {
       var crew = st.members.filter(function (m) { return m.event_id === e.id && m.kind === 'crew' && (m.status === 'accepted' || m.status === 'active'); }).length;
-      var ep = st.payments.filter(function (x) { return x.event_id === e.id; }), et = st.tasks.filter(function (x) { return x.event_id === e.id; }), bp = C.briefPct(e), n = U.daysTo(e.date);
-      var pp = sum(ep) ? sum(ep.filter(function (x) { return x.paid_at; })) / sum(ep) : 0, tp = et.length ? et.filter(function (x) { return x.done; }).length / et.length : 0;
-      return '<a class="card ready" href="#/z/' + esc(e.id) + '"><div class="row between"><b class="etitle">' + esc(e.title) + '</b><span class="days' + (n <= 14 ? ' near' : '') + '"><b>' + n + '</b> dní</span></div><div class="small mute">' + esc(U.date(e.date, true)) + (e.venue ? ' · ' + esc(e.venue) : '') + '</div>' +
-        mini('Štáb', crew / 4, crew >= 4 ? 'ok' : crew >= 2 ? 'w' : 'p', crew + ' ze 4') + mini('Zadání večera', bp / 100, bp >= 80 ? 'ok' : bp >= 40 ? 'w' : 'p', bp + ' %') + mini('Platby', pp, pp >= 1 ? 'ok' : pp > 0 ? 'w' : 'p', Math.round(pp * 100) + ' %') + mini('Úkoly', tp, tp >= .8 ? 'ok' : 'v', Math.round(tp * 100) + ' %') + '</a>';
-    }).join('') + '</div></section>';
+      var ep = st.payments.filter(function (x) { return x.event_id === e.id; }), et = st.tasks.filter(function (x) { return x.event_id === e.id; }), bp = C.briefPct(e) / 100, n = U.daysTo(e.date);
+      var pp = sum(ep) ? sum(ep.filter(function (x) { return x.paid_at; })) / sum(ep) : 0, tp = et.length ? et.filter(function (x) { return x.done; }).length / et.length : 0, cp = Math.min(1, crew / 4), tot = (cp + bp + pp + tp) / 4;
+      return '<a class="card ready" href="#/z/' + esc(e.id) + '"><div class="row between nowrap"><div class="grow"><b class="etitle">' + esc(e.title) + '</b><div class="small mute">' + esc(U.date(e.date, true)) + (e.venue ? ' · ' + esc(e.venue) : '') + '</div><span class="days' + (n <= 14 ? ' near' : '') + '"><b>' + n + '</b> dní do plesu</span></div>' + ring(tot, tot >= .8 ? 'ok' : tot >= .4 ? 'w' : 'p', Math.round(tot * 100) + ' %', 'připraveno') + '</div>' +
+        mini('Štáb', cp, crew >= 4 ? 'ok' : crew >= 2 ? 'w' : 'p', crew + ' ze 4') + mini('Zadání večera', bp, bp >= .8 ? 'ok' : bp >= .4 ? 'w' : 'p', Math.round(bp * 100) + ' %') + mini('Platby', pp, pp >= 1 ? 'ok' : pp > 0 ? 'w' : 'p', Math.round(pp * 100) + ' %') + mini('Úkoly', tp, tp >= .8 ? 'ok' : 'v', Math.round(tp * 100) + ' %') + '</a>';
+    }).join('') + '</div></section></div>';
 
-    // vytížení nejbližších večerů
-    var days = {}; live.forEach(function (e) { if (e.date && e.date >= t) (days[e.date] = days[e.date] || []).push(e); });
-    var keys = Object.keys(days).sort().slice(0, 6);
-    if (keys.length) h += '<section>' + sh('clock', 'Vytížení večerů') + '<div class="card stack tight">' + keys.map(function (d) {
-      var f = days[d].filter(function (e) { return C.FIRM.indexOf(e.stage) >= 0; }).length, hl = days[d].length - f, cap = st.settings.capacity, slots = '';
-      for (var i = 0; i < Math.max(cap, f + hl); i++) slots += '<i class="' + (i < f ? 'f' : i < f + hl ? 'h' : '') + (i >= cap ? ' over' : '') + '"></i>';
-      return '<a class="night" href="#/kalendar"><span class="grow">' + esc(U.date(d, true)) + '<span class="small mute"> · ' + esc(days[d].map(function (e) { return e.title; }).join(', ')) + '</span></span><span class="slots">' + slots + '</span>' + tag(f >= cap ? 'Plno' : f + hl >= cap ? 'Jednáme' : 'Volno ' + (cap - f - hl), f >= cap ? 'p' : f + hl >= cap ? 'w' : 'ok') + '</a>';
-    }).join('') + '<div class="legend small mute"><span><u class="f"></u> potvrzený</span><span><u class="h"></u> poptávka nebo nabídka</span><span>kapacita ' + st.settings.capacity + ' štáby</span></div></div></section>';
-    return h;
+    // 8) víkendy: nejbližších 8 týdnů, pátky a soboty
+    var cells = '', d0 = U.parse(t); d0.setDate(d0.getDate() + ((5 - d0.getDay() + 7) % 7));
+    for (var w = 0; w < 10; w++) for (var k = 0; k < 2; k++) { var dd = new Date(d0); dd.setDate(d0.getDate() + w * 7 + k); var iso = U.iso(dd), dsx = dayState(iso), cls = dsx.full ? 'full' : dsx.firm.length ? 'part' : dsx.held.length ? 'held' : 'free'; cells += '<a class="wk ' + cls + '" href="#/kalendar" data-act="calGo" data-id="' + iso + '" title="' + esc(U.date(iso, true)) + '"><b>' + dd.getDate() + '.' + (dd.getMonth() + 1) + '.</b><span>' + (k ? 'so' : 'pá') + '</span><i>' + (dsx.firm.length + dsx.held.length || '') + '</i></a>'; }
+    h += '<div class="card stack s7">' + '<div class="row between">' + ct('clock', 'Víkendy na 10 týdnů dopředu', 'v') + '<span class="small mute">kapacita ' + st.settings.capacity + ' štáby</span></div><div class="weeks">' + cells + '</div><div class="legend2"><span><i class="lg free"></i>Volno</span><span><i class="lg held"></i>Jednáme</span><span><i class="lg part"></i>Jeden ples</span><span><i class="lg full"></i>Plno</span></div></div>';
+
+    // 9) vytížení lidí
+    var ppl = {}; st.members.forEach(function (m) { var e = ev(m.event_id); if (!e || e.stage === 'lost' || (m.kind !== 'crew' && m.kind !== 'partner')) return; var o = ppl[m.user_id] = ppl[m.user_id] || { name: m.label, kind: m.kind, yes: 0, wait: 0 }; if (m.status === 'offered') o.wait++; else if (m.status !== 'declined') o.yes++; });
+    var pl = Object.keys(ppl).map(function (k) { return ppl[k]; }).sort(function (a, b) { return b.yes + b.wait - a.yes - a.wait; }).slice(0, 6), pmax = Math.max.apply(null, pl.map(function (x) { return x.yes + x.wait; }).concat([1]));
+    h += '<div class="card stack s5">' + ct('users', 'Vytížení lidí', 'v') + (pl.length ? '<div class="load">' + pl.map(function (x) { return '<div><i class="av c-' + (x.kind === 'crew' ? 'v' : 'w') + '">' + esc(U.ini(x.name)) + '</i><div class="grow"><div class="row between small"><b>' + esc(x.name) + '</b><span class="mute">' + x.yes + ' potvrzeno' + (x.wait ? ' · ' + x.wait + ' čeká' : '') + '</span></div><div class="sbar thin"><i class="c-' + (x.kind === 'crew' ? 'v' : 'w') + '" style="flex:' + (x.yes / pmax).toFixed(3) + '"></i><i class="c-n dash" style="flex:' + (x.wait / pmax).toFixed(3) + '"></i><i class="none" style="flex:' + (1 - (x.yes + x.wait) / pmax).toFixed(3) + '"></i></div></div></div>'; }).join('') + '</div>' : '<p class="mute">Zatím nikdo není na žádném plese. Lidi pozveš v záložce Lidé.</p>') + '</div>';
+    return h + '</div>';
   }
   function viewHome() {
     if (st.role === 'class') { var mine = st.events[0]; return mine ? viewEvent(mine.id, route().tab) : '<div class="card">Ples se nenašel.</div>'; }
-    var html = '<div class="head"><div><span class="stk">' + esc(st.role === 'admin' ? 'Produkce' : st.role === 'crew' ? 'Štáb' : 'Partner') + '</span><h1>Ahoj, ' + esc((st.profile.name || '').split(' ')[0] || 'vítej') + '.</h1></div></div>';
+    var html = st.role === 'admin' ? '' : '<div class="card hero is-ok"><div class="glow" aria-hidden="true"></div><div class="grow"><span class="stage big c-' + (st.role === 'crew' ? 'v' : 'w') + '">' + (st.role === 'crew' ? 'Štáb' : 'Partner') + '</span><h1>Ahoj, ' + esc((st.profile.name || '').split(' ')[0] || 'vítej') + '.</h1><p class="mute">' + openTasks(st.role).length + ' otevřených úkolů · ' + st.events.filter(function (e) { return e.date && e.date >= U.today(); }).length + ' plesů před tebou</p></div></div>';
     if (st.role === 'admin') { html += adminDash(); } else if (false) {
       var t = U.today(), inqs = st.events.filter(function (e) { return e.stage === 'inquiry'; }), firm = st.events.filter(function (e) { return C.FIRM.indexOf(e.stage) >= 0 && e.stage !== 'closed'; });
       var holds = st.events.filter(function (e) { return (e.stage === 'inquiry' || e.stage === 'offer') && e.hold_until && U.daysTo(e.hold_until) <= 2; });
@@ -428,6 +456,17 @@
     var links = nav.map(function (n) { var on = page === n[0] || (page === 'z' && n[0] === 'zakazky'); return '<a class="' + (on ? 'on' : '') + '" href="#/' + n[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(n[2], 22) + '<span>' + n[1] + '</span>' + (n[0] === 'prehled' && badge ? '<b class="badge">' + badge + '</b>' : '') + '</a>'; }).join('');
     return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><nav aria-label="Hlavní menu">' + links + '</nav><div class="who small mute">' + esc(st.profile.name || st.me.email || '') + (S.mode === 'demo' ? '<br>zkušební režim' : '') + '</div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '</nav></div>';
   }
+  // čísla při příchodu na stránku doběhnou od nuly
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp(scope) {
+    if (calm) return;
+    Array.prototype.forEach.call(scope.querySelectorAll('[data-count]'), function (el) {
+      var to = +el.getAttribute('data-count'), suf = el.getAttribute('data-suffix') || '', t0 = null, fmt = function (v) { return suf === 'kc' ? U.kc(v) : Math.round(v) + suf; };
+      if (!to) return;
+      function step(ts) { if (t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1 && document.body.contains(el)) requestAnimationFrame(step); else el.textContent = fmt(to); }
+      requestAnimationFrame(step);
+    });
+  }
   var needs = {};
   function need(key, fn) { if (st.extra[key] !== undefined || needs[key]) return; needs[key] = true; fn().then(function (v) { st.extra[key] = v; }).catch(function () { st.extra[key] = null; }).finally(function () { delete needs[key]; render(); }); }
   function render() {
@@ -455,6 +494,7 @@
     var same = root.getAttribute('data-route') === location.hash;
     root.innerHTML = shell(html, page); root.setAttribute('data-route', location.hash);
     window.scrollTo(0, same ? keepY : 0);
+    var mainEl = document.getElementById('main'); if (mainEl && !same) { mainEl.classList.add('enter'); countUp(mainEl); }
     var chat = document.getElementById('chat'); if (chat) chat.scrollTop = chat.scrollHeight;
   }
 
@@ -482,6 +522,8 @@
     inqPartner: function (el) { keepInq(el.form); toggle(inq.partners, el.getAttribute('data-id')); render(); },
     inqNew: function () { inq.sent = null; render(); },
     filter: function (el) { filter = el.getAttribute('data-id'); render(); },
+    toHot: function () { var x = document.getElementById('hot'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    calGo: function (el) { calDay = el.getAttribute('data-id'); calM = calDay.slice(0, 7); go('kalendar'); },
     task: function (el) { var t = st.tasks.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!t) return; run(async function () { var r = await S.update('tasks', { id: t.id }, { done: !t.done, done_by: !t.done ? (st.profile.name || (myMember(t.event_id) || {}).label || 'já') : '' }); Object.assign(t, r); render(); }); },
     answer: function (el) { run(async function () { await S.update('members', { id: el.getAttribute('data-id') }, { status: el.getAttribute('data-v') }); await reload(); }, el.getAttribute('data-v') === 'accepted' ? 'Potvrzeno, díky!' : 'Odmítnuto, produkce o tom ví.'); },
     editEvent: function (el) { st.editing = el.getAttribute('data-id') || null; render(); },

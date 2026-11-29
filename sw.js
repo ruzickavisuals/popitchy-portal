@@ -1,6 +1,6 @@
 /* Popitchy portál – service worker. Ukládá jen samotnou aplikaci (soubory), nikdy data ani odpovědi serveru. */
-var VERSION = 'popitchy-portal-v8';
-var FILES = ['./', 'index.html', 'styles.css?v=8', 'config.js?v=8', 'js/core.js?v=8', 'js/store.js?v=8', 'js/app.js?v=8', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
+var VERSION = 'popitchy-portal-v9';
+var FILES = ['./', 'index.html', 'styles.css?v=9', 'config.js?v=9', 'js/core.js?v=9', 'js/store.js?v=9', 'js/app.js?v=9', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
