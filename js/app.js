@@ -83,8 +83,8 @@
     var body = '';
     if (st.auth === 'mail') {
       body = st.codeFor
-        ? '<form data-form="verify" class="stack"><p>Na <b>' + esc(st.codeFor) + '</b> jsme poslali šestimístný kód. Opiš ho sem.</p>' + field('Kód z e-mailu', input('token', '', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')) + '<button class="btn primary" type="submit">Přihlásit se</button><button class="btn ghost" type="button" data-act="codeBack">Zadat jiný e-mail</button></form>'
-        : '<form data-form="sendCode" class="stack"><p class="mute">Pro produkci, štáb a partnery. Pošleme ti jednorázový kód, heslo si pamatovat nemusíš.</p>' + field('E-mail', input('email', '', 'email', 'autocomplete="email" required')) + '<button class="btn primary" type="submit">Poslat kód</button></form>';
+        ? '<form data-form="verify" class="stack"><p>Na <b>' + esc(st.codeFor) + '</b> jsme poslali e-mail. Klikni v něm na odkaz a jsi přihlášen. Když v e-mailu najdeš šestimístný kód, můžeš ho opsat sem.</p>' + field('Kód z e-mailu', input('token', '', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')) + '<button class="btn primary" type="submit">Přihlásit se</button><button class="btn ghost" type="button" data-act="codeBack">Zadat jiný e-mail</button></form>'
+        : '<form data-form="sendCode" class="stack"><p class="mute">Pro produkci, štáb a partnery. Pošleme ti přihlašovací e-mail, heslo si pamatovat nemusíš.</p>' + field('E-mail', input('email', '', 'email', 'autocomplete="email" required')) + '<button class="btn primary" type="submit">Poslat přihlašovací e-mail</button></form>';
     } else if (st.auth === 'code') {
       body = '<form data-form="join" class="stack"><p class="mute">Pro plesový výbor a maturanty. Kód dostane třída od nás po podpisu smlouvy.</p>' + field('Kód třídy', input('code', '', 'text', 'autocapitalize="characters" autocomplete="off" placeholder="např. V-7KQ2-M9XA" required')) + field('Tvoje jméno', input('name', '', 'text', 'autocomplete="given-name" maxlength="60" required')) + '<button class="btn primary" type="submit">Vstoupit</button></form>';
     } else body = viewInquiry();
@@ -437,7 +437,7 @@
     demoReset: function () { S.demoReset(); st.extra = {}; run(reload, 'Zkušební data jsou zpět.'); }
   };
   var FORM = {
-    sendCode: function (f) { var email = formData(f).email.toLowerCase(); run(async function () { await S.sendCode(email); st.codeFor = email; render(); }, S.mode === 'demo' ? 'Zkušební režim: zadej libovolných 6 číslic.' : 'Kód je na cestě do e-mailu.'); },
+    sendCode: function (f) { var email = formData(f).email.toLowerCase(); run(async function () { await S.sendCode(email); st.codeFor = email; render(); }, S.mode === 'demo' ? 'Zkušební režim: zadej libovolných 6 číslic.' : 'E-mail je na cestě.'); },
     verify: function (f) { run(async function () { await S.verify(st.codeFor, formData(f).token.replace(/\D/g, '')); st.codeFor = null; await afterLogin(); }); },
     join: function (f) { var d = formData(f); run(async function () { await S.anon(); await S.rpc('join_class', { p_code: d.code, p_name: d.name }); await afterLogin(); }, 'Vítej v portálu třídy.'); },
     inquiry: function (f) {
@@ -481,7 +481,7 @@
   render();
   // zkušební režim: adresa s ?ukazka=admin rovnou otevře portál dané role (pro předvedení)
   var want = S.mode === 'demo' && /^\?ukazka=([a-z]+)$/.exec(location.search);
-  (want ? S.demoLogin(want[1]) : Promise.resolve()).then(loadAll).then(render).catch(function (e) { st.loaded = true; st.role = 'out'; render(); toast(e && e.friendly ? e.message : 'Nepodařilo se načíst data.', true); });
+  (want ? S.demoLogin(want[1]) : S.fromLink().then(function (ok) { if (ok) toast('Přihlášeno.'); })).then(loadAll).then(render).catch(function (e) { st.loaded = true; st.role = 'out'; render(); toast(e && e.friendly ? e.message : 'Nepodařilo se načíst data.', true); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { /* bez offline režimu to běží dál */ });
   window.PApp = { state: st, reload: reload };
 })();

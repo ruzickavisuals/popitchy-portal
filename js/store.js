@@ -75,7 +75,19 @@
   var cloud = {
     mode: 'cloud',
     me: function () { return session ? session.user : null; },
-    sendCode: function (email) { return http('/auth/v1/otp', { method: 'POST', body: { email: email, create_user: true } }, false); },
+    sendCode: function (email) { return http('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', body: { email: email, create_user: true } }, false); },
+    // Návrat z odkazu v e-mailu: Supabase vrátí přihlášení v části adresy za křížkem. Převezmeme ho a adresu hned vyčistíme.
+    fromLink: async function () {
+      var h = location.hash.replace(/^#/, ''); if (h.indexOf('access_token=') < 0 && h.indexOf('error_description=') < 0) return false;
+      var q = new URLSearchParams(h); history.replaceState(null, '', location.pathname);
+      if (q.get('error_description')) throw fail('Odkaz už neplatí. Nech si poslat nový.');
+      var token = q.get('access_token'), user;
+      var res = await fetch(CFG.supabaseUrl + '/auth/v1/user', { headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token } });
+      if (!res.ok) throw fail('Odkaz už neplatí. Nech si poslat nový.');
+      user = await res.json();
+      keep({ access_token: token, refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600, user: user });
+      return true;
+    },
     verify: async function (email, token) { return keep(await http('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: token } }, false)); },
     anon: async function () { if (session) return session; return keep(await http('/auth/v1/signup', { method: 'POST', body: { data: {} } }, false)); },
     logout: async function () { try { if (session) await http('/auth/v1/logout', { method: 'POST', body: {} }); } catch (e) { /* odhlásíme aspoň místně */ } saveSession(null); },
@@ -180,6 +192,7 @@
     demoLogin: function (id) { load().me = id; persist(); return wait(true); },
     demoCodes: function () { return load().codes; },
     demoReset: function () { db = window.PSEED(); persist(); },
+    fromLink: function () { return Promise.resolve(false); },
     sendCode: function (email) { return attempt(function () { var d = load(), u = Object.keys(d.users).map(function (k) { return d.users[k]; }).filter(function (x) { return x.email === email; })[0]; if (!u) { u = { id: U.uid(), email: email }; d.users[u.id] = u; d.profiles.push({ id: u.id, email: email, name: '', phone: '', role: 'none', skill: '', active: true, created_at: new Date().toISOString() }); persist(); } return true; }); },
     verify: function (email, token) { return attempt(function () { if (!/^\d{6}$/.test(token)) throw fail('Kód nesedí nebo už vypršel. Nech si poslat nový.'); var d = load(), u = Object.keys(d.users).map(function (k) { return d.users[k]; }).filter(function (x) { return x.email === email; })[0]; d.me = u.id; persist(); return true; }); },
     anon: function () { return attempt(function () { var d = load(); if (d.me) return true; var u = { id: U.uid(), email: '', anon: true }; d.users[u.id] = u; d.me = u.id; persist(); return true; }); },
