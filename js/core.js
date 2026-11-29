@@ -225,11 +225,11 @@
       ev('e5', '4.D', 'Gymnázium J (ukázka)', 'Dělnický dům', -9, 58, 450, 'done')
     ];
     function priv(id, name, total) { var e = events.filter(function (x) { return x.id === id; })[0]; return { event_id: id, contact: { name: name, mail: name.toLowerCase().split(' ')[0] + '@ukazka.popitchy', phone: '+420 600 000 000' }, price: P.price(e.students, e.details), note: '', source: 'web' }; }
-    function m(ev, user, kind, label, job, status, fee) { return { id: U.uid(), event_id: ev, user_id: user, kind: kind, label: label, job: job || '', status: status || 'active', fee: fee || 0, created_at: now }; }
+    function m(ev, user, kind, label, job, status, fee) { return { id: U.uid(), event_id: ev, user_id: user, kind: kind, label: label, job: job || '', status: status || 'active', fee: fee || 0, paid_at: null, created_at: now }; }
     var db = {
       v: 1, me: null, users: users,
       profiles: [prof('admin', 'Filip Růžička', 'admin', 'Hlavní kameraman'), prof('patrik', 'Patrik', 'crew', 'Fotograf'), prof('tomas', 'Tomáš', 'crew', 'Kameraman'), prof('klara', 'Klára', 'crew', 'Fotografka'), prof('dj', 'DJ Marek', 'partner', 'DJ, zvuk a světla'), prof('anna', 'Anna', 'none'), prof('jakub', 'Jakub', 'none')],
-      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14, issuer: { name: 'pop!tchy (ukázka)', ico: '00000000', address: 'Brno', account: '2000145399/0800', mail: 'produkce@ukazka.popitchy', phone: '', a_name: 'Filip', b_name: 'Patrik', b_share: 50 } }],
+      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14, issuer: { name: 'pop!tchy (ukázka)', ico: '00000000', address: 'Brno', account: '2000145399/0800', mail: 'produkce@ukazka.popitchy', phone: '' } }],
       events: events,
       event_private: [priv('e1', 'Anna Nováková'), priv('e2', 'Petr Svoboda'), priv('e3', 'Eva Malá'), priv('e4', 'Tereza Dvořáková'), priv('e5', 'Jan Černý')],
       members: [
@@ -248,6 +248,7 @@
       costs: [['e1', 'Doprava Brno a zpět', 600, 'travel'], ['e5', 'Doprava', 900, 'travel'], ['e5', 'Půjčení druhého světla', 1200, 'gear'], [null, 'Úložiště na fotky a videa (rok)', 2400, 'other']].map(function (r) { return { id: U.uid(), event_id: r[0], label: r[1], amount: r[2], kind: r[3], paid_on: null, created_at: now, deleted_at: null }; }),
       todos: [['Zavolat do KD Semilasso kvůli příjezdu', 'task', 2, 0, 1], ['Koupit náhradní baterie do blesků', 'task', 1, 1, 3], ['Poslat Patrikovi ukázku barev fotek', 'remind', 1, 2, null], ['Nápad: fotostěna s neonem pop!tchy', 'idea', 0, 3, null], ['Zálohovat disky po víkendu', 'task', 1, 4, 6]].map(function (r) { return { id: U.uid(), user_id: 'admin', title: r[0], note: '', kind: r[1], prio: r[2], done: false, due: r[4] === null ? null : U.addDays(t, r[4]), sort: r[3], created_at: now, deleted_at: null }; })
     };
+    db.members.forEach(function (x) { if (x.event_id === 'e5' && x.user_id === 'patrik') x.paid_at = t; });
     db.profiles.push(prof('eva', 'Eva Malá', 'none')); db.profiles.push(prof('jan', 'Jan Černý', 'none'));
     // ukázkové nabídky a smlouvy: 4.A čeká na odpověď třídy, potvrzené plesy mají podepsáno
     db.event_private.forEach(function (p) { var e = events.filter(function (y) { return y.id === p.event_id; })[0]; p.deal = {}; if (e.stage === 'inquiry') return; var pr = P.price(e.students, e.details), o = { sent_at: now, valid_until: e.hold_until || U.addDays(t, 7), lines: pr.lines.map(function (l) { return { label: l.label, sum: l.sum }; }), total: pr.total, deposit: pr.deposit, rest: pr.rest, students: e.students, note: '' };

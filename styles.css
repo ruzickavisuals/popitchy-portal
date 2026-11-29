@@ -423,6 +423,10 @@ a.who.on{border-color:var(--lime);background:linear-gradient(135deg,rgba(212,255
 .settleout{padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid var(--c);font-weight:700;font-size:1.05rem} .settleout b{font-family:var(--display);color:var(--c)}
 @media (max-width:420px){.starbtn{width:46px;height:46px}}
 
+/* výplaty štábu */
+.payperson{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--line2);background:rgba(244,242,236,.03)} .payperson .ic{flex:none;width:38px;height:38px;border-radius:12px;font-weight:800;font-size:.8rem}
+.payrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border-left:4px solid var(--c);background:rgba(244,242,236,.03);transition:translate .18s ease,background .18s ease} .payrow:hover{translate:3px 0;background:rgba(244,242,236,.06)} .payrow .grow{flex:1 1 180px;min-width:0}
+
 /* kalendář */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal > span{font-size:.72rem;color:var(--mute);text-align:center}

@@ -1,2 +1,2 @@
 /* číslo verze; mění se s každým vydáním spolu s version.json */
-window.PVERSION = '22';
+window.PVERSION = '23';

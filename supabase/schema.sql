@@ -790,6 +790,24 @@ alter table public.payments add column if not exists payee text not null default
 alter table public.costs add column if not exists paid_by text not null default 'a' check (paid_by in ('a', 'b'));
 
 -- ---------------------------------------------------------------------------
+-- Výplaty štábu (stejné jako migrace-07-vyplaty.sql)
+-- ---------------------------------------------------------------------------
+alter table public.members add column if not exists paid_at date;
+
+-- Člen štábu smí dál měnit jen svou odpověď (jedu / nemůžu). Vyplacení si sám označit nemůže.
+create or replace function public.guard_member() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() and auth.uid() is not null then
+    if new.status not in ('accepted', 'declined') or old.kind not in ('crew', 'partner') then new.status := old.status; end if;
+    new.id := old.id; new.event_id := old.event_id; new.user_id := old.user_id; new.kind := old.kind;
+    new.label := old.label; new.job := old.job; new.fee := old.fee; new.created_at := old.created_at;
+    new.paid_at := old.paid_at;
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- První správce. ZMĚŇ e-mail na svůj a teprve potom skript spusť.
 -- ---------------------------------------------------------------------------
 insert into public.invites (email, role, name) values ('tvuj@email.cz', 'admin', 'Filip Růžička')
