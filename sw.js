@@ -1,6 +1,6 @@
 /* Popitchy portál – service worker. Ukládá jen samotnou aplikaci (soubory), nikdy data ani odpovědi serveru.
    Soubory si vždy ověřuje u serveru, takže nová verze se projeví hned; uložená kopie slouží jen bez připojení. */
-var VERSION = 'popitchy-portal-v14';
+var VERSION = 'popitchy-portal-v15';
 self.addEventListener('install', function (e) { e.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {

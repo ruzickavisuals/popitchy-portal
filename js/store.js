@@ -29,6 +29,10 @@
   function message(body, status) {
     var m = body && (body.message || body.msg || body.error_description || body.error) || '';
     if (/rate limit|too many/i.test(m) || status === 429) return 'Příliš mnoho pokusů za sebou. Zkus to za chvíli.';
+    if (/invalid login credentials/i.test(m)) return 'E-mail nebo heslo nesedí.';
+    if (/invalid totp|mfa.*(invalid|failed)|challenge/i.test(m)) return 'Kód z aplikace nesedí. Zkus aktuální.';
+    if (/password.*(weak|short|at least|should)/i.test(m)) return 'Heslo je příliš slabé. Použij aspoň 10 znaků.';
+    if (/same.*password|different from the old/i.test(m)) return 'Nové heslo musí být jiné než to staré.';
     if (/expired|invalid.*(token|otp)/i.test(m)) return 'Kód nesedí nebo už vypršel. Nech si poslat nový.';
     if (/anonymous sign-ins are disabled/i.test(m)) return 'Vstup kódem třídy ještě není v databázi zapnutý.';
     if (/row-level security|permission denied/i.test(m)) return 'Na tohle nemáš oprávnění.';
@@ -90,6 +94,15 @@
       return true;
     },
     verify: async function (email, token) { return keep(await http('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: email, token: token } }, false)); },
+    loginPassword: async function (email, password) { return keep(await http('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: password } }, false)); },
+    setPassword: function (password) { return api('/auth/v1/user', { method: 'PUT', body: { password: password } }); },
+    // dvoufázové ověření (kód z aplikace typu Authenticator)
+    aal: function () { try { return JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (e) { return 'aal1'; } },
+    factors: async function () { var u = await api('/auth/v1/user', {}); return (u.factors || []).filter(function (f) { return f.factor_type === 'totp'; }); },
+    mfaEnroll: async function () { var old = await cloud.factors(); for (var i = 0; i < old.length; i++) if (old[i].status !== 'verified') await api('/auth/v1/factors/' + old[i].id, { method: 'DELETE' }); var r = await api('/auth/v1/factors', { method: 'POST', body: { factor_type: 'totp', friendly_name: 'Popitchy ' + Date.now() } }); return { id: r.id, qr: r.totp.qr_code, secret: r.totp.secret }; },
+    mfaVerify: async function (id, code) { var c = await api('/auth/v1/factors/' + id + '/challenge', { method: 'POST', body: {} }); var r = await api('/auth/v1/factors/' + id + '/verify', { method: 'POST', body: { challenge_id: c.id, code: code } }); if (r && r.access_token) keep(r); return true; },
+    mfaRemove: function (id) { return api('/auth/v1/factors/' + id, { method: 'DELETE' }); },
+    logoutAll: async function () { try { await http('/auth/v1/logout?scope=global', { method: 'POST', body: {} }); } catch (e) { /* odhlásíme aspoň zde */ } saveSession(null); },
     anon: async function () { if (session) return session; return keep(await http('/auth/v1/signup', { method: 'POST', body: { data: {} } }, false)); },
     logout: async function () { try { if (session) await http('/auth/v1/logout', { method: 'POST', body: {} }); } catch (e) { /* odhlásíme aspoň místně */ } saveSession(null); },
     select: function (t, q) { q = q || {}; if (q.in) { var k = Object.keys(q.in)[0]; if (k && !q.in[k].length) return Promise.resolve([]); } return api('/rest/v1/' + t + '?' + query(q), {}); },
@@ -193,6 +206,15 @@
     demoLogin: function (id) { load().me = id; persist(); return wait(true); },
     demoCodes: function () { return load().codes; },
     demoReset: function () { db = window.PSEED(); persist(); },
+    // zkušební režim jen napodobuje účty: heslo a druhý faktor se ukládají v tomto zařízení, kód je vždy 123456
+    loginPassword: function (email, password) { return attempt(function () { var d = load(), u = Object.keys(d.users).map(function (k) { return d.users[k]; }).filter(function (x) { return x.email === email; })[0]; if (!u || !(d.pw || {})[u.id] || d.pw[u.id] !== password) throw fail('E-mail nebo heslo nesedí.'); d.me = u.id; d.aal2 = false; persist(); return true; }); },
+    setPassword: function (password) { return attempt(function () { var d = load(); d.pw = d.pw || {}; d.pw[d.me] = password; persist(); return true; }); },
+    aal: function () { var d = load(); return !(d.mfa || {})[d.me] || d.aal2 ? 'aal2' : 'aal1'; },
+    factors: function () { return attempt(function () { var d = load(), f = (d.mfa || {})[d.me]; return f ? [{ id: 'demo', status: 'verified' }] : []; }); },
+    mfaEnroll: function () { return attempt(function () { return { id: 'demo', qr: '', secret: 'UKAZKA-KOD-JE-123456' }; }); },
+    mfaVerify: function (id, code) { return attempt(function () { if (code !== '123456') throw fail('Kód z aplikace nesedí. Zkus aktuální.'); var d = load(); d.mfa = d.mfa || {}; d.mfa[d.me] = true; d.aal2 = true; persist(); return true; }); },
+    mfaRemove: function () { return attempt(function () { var d = load(); if (d.mfa) delete d.mfa[d.me]; persist(); return true; }); },
+    logoutAll: function () { load().me = null; persist(); return wait(true); },
     fromLink: function () { return Promise.resolve(false); },
     sendCode: function (email) { return attempt(function () { var d = load(), u = Object.keys(d.users).map(function (k) { return d.users[k]; }).filter(function (x) { return x.email === email; })[0]; if (!u) { u = { id: U.uid(), email: email }; d.users[u.id] = u; d.profiles.push({ id: u.id, email: email, name: '', phone: '', role: 'none', skill: '', active: true, created_at: new Date().toISOString() }); persist(); } return true; }); },
     verify: function (email, token) { return attempt(function () { if (!/^\d{6}$/.test(token)) throw fail('Kód nesedí nebo už vypršel. Nech si poslat nový.'); var d = load(), u = Object.keys(d.users).map(function (k) { return d.users[k]; }).filter(function (x) { return x.email === email; })[0]; d.me = u.id; persist(); return true; }); },
@@ -234,7 +256,7 @@
         var before = JSON.parse(JSON.stringify(row)), k = row.event_id ? kindOf(row.event_id) : (t === 'events' ? kindOf(row.id) : null);
         if (!isAdmin()) {
           // stejné hlídání jako triggery v databázi
-          var allow = { profiles: ['name', 'phone', 'skill'], events: k === 'committee' ? ['details'] : [], members: ['status'], tasks: k === 'student' ? [] : ['done', 'done_by'], deliveries: k === 'crew' && ['approved', 'published'].indexOf(row.status) < 0 ? ['url', 'note', 'submitted_by'] : [] }[t] || [];
+          var allow = { profiles: ['name', 'phone', 'skill', 'avatar'], events: k === 'committee' ? ['details'] : [], members: ['status'], tasks: k === 'student' ? [] : ['done', 'done_by'], deliveries: k === 'crew' && ['approved', 'published'].indexOf(row.status) < 0 ? ['url', 'note', 'submitted_by'] : [] }[t] || [];
           Object.keys(patch).forEach(function (key) { if (allow.indexOf(key) < 0) delete patch[key]; });
           if (!Object.keys(patch).length) throw fail('Změna se neuložila. Nejspíš na ni nemáš oprávnění.');
           if (t === 'deliveries') patch.status = (patch.url != null ? patch.url : row.url) ? 'submitted' : 'waiting';

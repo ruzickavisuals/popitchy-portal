@@ -85,12 +85,16 @@
   async function loadAll() {
     st.me = S.me();
     if (!st.me) { st.role = 'out'; st.loaded = true; return; }
+    // účet s dvoufázovým ověřením: nejdřív kód z aplikace, teprve potom data
+    st.factors = st.me.anon ? [] : await S.factors().catch(function () { return []; });
+    if (st.factors.some(function (f) { return f.status === 'verified'; }) && S.aal() !== 'aal2') { st.role = 'mfa'; st.loaded = true; return; }
     var prof = await S.select('profiles', { eq: { id: st.me.id } });
     st.profile = prof[0] || { id: st.me.id, name: '', role: 'none', phone: '', skill: '' };
     var res = await Promise.all([S.select('settings', {}), S.select('members', {}), S.select('events', { order: 'date.asc' }), S.select('tasks', { order: 'sort.asc' }), S.select('deliveries', {}), S.select('payments', {}), S.select('event_private', {})]);
     if (res[0][0]) st.settings = res[0][0];
     st.members = res[1]; st.events = res[2].filter(function (e) { return !e.deleted_at; }); st.tasks = res[3]; st.deliveries = res[4]; st.payments = res[5];
     st.priv = {}; res[6].forEach(function (p) { st.priv[p.event_id] = p; });
+    if (st.profile.avatar === undefined) st.profile.avatar = '';
     var r = st.profile.active === false ? 'none' : st.profile.role;
     st.role = r === 'admin' || r === 'crew' || r === 'partner' ? r : st.members.some(function (m) { return m.user_id === st.me.id && (m.kind === 'committee' || m.kind === 'student'); }) ? 'class' : 'none';
     // Produkce: nové poptávky z webu dostanou své úkoly hned při načtení (opakování nic nezdvojí).
@@ -139,7 +143,9 @@
     if (st.auth === 'mail') {
       body = st.codeFor
         ? '<form data-form="verify" class="stack"><p>Na <b>' + esc(st.codeFor) + '</b> jsme poslali e-mail. Klikni v něm na odkaz a jsi přihlášen. Když v e-mailu najdeš šestimístný kód, můžeš ho opsat sem.</p>' + field('Kód z e-mailu', input('token', '', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')) + '<button class="btn primary" type="submit">Přihlásit se</button><button class="btn ghost" type="button" data-act="codeBack">Zadat jiný e-mail</button></form>'
-        : '<form data-form="sendCode" class="stack"><p class="mute">Pro produkci, štáb a partnery. Pošleme ti přihlašovací e-mail, heslo si pamatovat nemusíš.</p>' + field('E-mail', input('email', '', 'email', 'autocomplete="email" required')) + '<button class="btn primary" type="submit">Poslat přihlašovací e-mail</button></form>';
+        : st.pwLogin
+        ? '<form data-form="pwLogin" class="stack"><p class="mute">Přihlášení heslem, které sis nastavil v účtu.</p>' + field('E-mail', input('email', '', 'email', 'autocomplete="username" required')) + field('Heslo', input('password', '', 'password', 'autocomplete="current-password" required')) + '<button class="btn primary" type="submit">Přihlásit se</button><button class="btn ghost" type="button" data-act="pwToggle">Nemám heslo, poslat e-mail</button></form>'
+        : '<form data-form="sendCode" class="stack"><p class="mute">Pro produkci, štáb a partnery. Pošleme ti přihlašovací e-mail, heslo si pamatovat nemusíš.</p>' + field('E-mail', input('email', '', 'email', 'autocomplete="email" required')) + '<button class="btn primary" type="submit">Poslat přihlašovací e-mail</button><button class="btn ghost" type="button" data-act="pwToggle">Přihlásit se heslem</button></form>';
     } else if (st.auth === 'code') {
       body = '<form data-form="join" class="stack"><p class="mute">Pro plesový výbor a maturanty. Kód dostane třída od nás po podpisu smlouvy.</p>' + field('Kód třídy', input('code', '', 'text', 'autocapitalize="characters" autocomplete="off" placeholder="např. V-7KQ2-M9XA" required')) + field('Tvoje jméno', input('name', '', 'text', 'autocomplete="given-name" maxlength="60" required')) + '<button class="btn primary" type="submit">Vstoupit</button></form>';
     } else body = viewInquiry();
@@ -170,6 +176,11 @@
       field('Poznámka', '<textarea class="in" name="note" maxlength="2000" rows="3">' + esc(inq.note || '') + '</textarea>') +
       '<input class="hp" name="web" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<button class="btn primary" type="submit">Poslat nezávaznou poptávku</button><small class="mute">Údaje použijeme jen k vyřízení poptávky.</small></form>';
+  }
+  function face(pr, cls, c) { var src = pr && pr.avatar && /^data:image\//.test(pr.avatar) ? pr.avatar : ''; return '<i class="av ' + (cls || '') + ' c-' + (c || 'l') + (src ? ' photo' : '') + '">' + (src ? '<img src="' + esc(src) + '" alt="">' : esc(U.ini((pr && (pr.name || pr.email)) || 'Host'))) + '</i>'; }
+  function roleC() { return st.role === 'admin' ? 'l' : st.role === 'crew' ? 'v' : st.role === 'partner' ? 'w' : 'p'; }
+  function viewMfa() {
+    return '<div class="auth"><div class="brand"><span class="logo">pop<i>!</i>tchy</span><span class="stk">Druhý krok</span></div><h1>Ještě kód <span class="hl">z aplikace.</span></h1><div class="card"><form data-form="mfaLogin" class="stack"><p class="mute">Účet <b>' + esc(st.me.email || '') + '</b> má zapnuté dvoufázové ověření. Otevři ověřovací aplikaci a opiš šestimístný kód.</p>' + field('Kód z aplikace', input('code', '', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')) + '<button class="btn primary" type="submit">Ověřit a vstoupit</button><button class="btn ghost" type="button" data-act="logout">Odhlásit</button></form></div></div>';
   }
   function viewNone() {
     return '<div class="auth"><div class="brand"><span class="logo">pop<i>!</i>tchy</span></div><div class="card stack"><h2>Účet zatím nemá přístup</h2><p>Jsi přihlášen jako <b>' + esc(st.me.email || 'host') + '</b>, ale produkce ti ještě nepřidělila roli. Napiš Filipovi, ať tě pozve na tenhle e-mail.</p>' +
@@ -502,7 +513,7 @@
       var list = profs.filter(function (x) { return x.role === r[0]; }); if (!list.length) return;
       html += '<section><h2 class="sh c-' + r[2] + '"><span class="ic">' + icon(r[3], 16) + '</span><span>' + r[1] + '</span><b class="num">' + list.length + '</b></h2><div class="pgrid">' + list.map(function (x) {
         var l = load(x.id), me = x.id === st.me.id;
-        return '<div class="card pcard c-' + r[2] + '"><div class="row nowrap"><i class="av big">' + esc(U.ini(x.name || x.email)) + '</i><div class="grow"><b class="pname">' + esc(x.name || x.email) + (me ? ' <span class="tag l">ty</span>' : '') + '</b><div class="small mute">' + esc(x.skill || 'bez popisu') + '</div><div class="small mute sel">' + esc(x.email) + '</div></div></div>' +
+        return '<div class="card pcard c-' + r[2] + '"><div class="row nowrap">' + face(x, 'big', r[2]) + '<div class="grow"><b class="pname">' + esc(x.name || x.email) + (me ? ' <span class="tag l">ty</span>' : '') + '</b><div class="small mute">' + esc(x.skill || 'bez popisu') + '</div><div class="small mute sel">' + esc(x.email) + '</div></div></div>' +
           (r[0] === 'crew' || r[0] === 'partner' ? '<div class="row"><span class="pstat"><b>' + l[0] + '</b> potvrzených plesů</span><span class="pstat"><b>' + l[1] + '</b> čeká na odpověď</span></div>' : '') +
           '<div class="rolepick" role="group" aria-label="Role">' + roles.map(function (q) { return '<button type="button" class="c-' + q[2] + (x.role === q[0] ? ' on' : '') + '" data-act="setRole" data-id="' + esc(x.id) + '" data-v="' + q[0] + '"' + (me ? ' disabled' : '') + ' aria-pressed="' + (x.role === q[0]) + '">' + icon(q[3], 14) + '<span>' + q[1] + '</span></button>'; }).join('') + '</div></div>';
       }).join('') + '</div></section>';
@@ -512,15 +523,36 @@
   }
   function viewSettings() {
     var s = st.settings, au = st.extra.audit || [];
-    return '<div class="head"><h1>Nastavení</h1></div><form class="card stack" data-form="settings">' + ct('cal', 'Hlídač termínů', 'l') + '<div class="grid2">' + field('Štábů na jeden večer', input('capacity', s.capacity, 'number', 'min="1" max="5" required')) + field('Jak dlouho držíme termín (dní)', input('hold_days', s.hold_days, 'number', 'min="1" max="30" required')) + field('Nejdřív za kolik dní bereme ples', input('lead_days', s.lead_days, 'number', 'min="0" max="120" required')) + field('Dodání výstupů po plese (dní)', input('delivery_days', s.delivery_days, 'number', 'min="1" max="90" required')) + '</div><div><button class="btn primary sm" type="submit">Uložit</button></div></form>' +
+    return '<div class="head"><h1>Nastavení</h1><a class="btn sm" href="#/profil">' + icon('user', 16) + 'Můj účet</a></div><form class="card stack" data-form="settings">' + ct('cal', 'Hlídač termínů', 'l') + '<div class="grid2">' + field('Štábů na jeden večer', input('capacity', s.capacity, 'number', 'min="1" max="5" required')) + field('Jak dlouho držíme termín (dní)', input('hold_days', s.hold_days, 'number', 'min="1" max="30" required')) + field('Nejdřív za kolik dní bereme ples', input('lead_days', s.lead_days, 'number', 'min="0" max="120" required')) + field('Dodání výstupů po plese (dní)', input('delivery_days', s.delivery_days, 'number', 'min="1" max="90" required')) + '</div><div><button class="btn primary sm" type="submit">Uložit</button></div></form>' +
       '<div class="card stack">' + ct('box', 'Záloha dat', 'ok') + '<p class="small mute">Stáhne všechna data portálu do jednoho souboru. Ulož si ho mimo tento počítač, třeba na disk se zálohami. Vedle toho se každá změna zapisuje do historie níže a z aplikace nejde nic nenávratně smazat.</p><div><button class="btn sm" type="button" data-act="backup">Stáhnout zálohu</button></div>' + (S.mode === 'demo' ? '<div><button class="btn sm ghost" type="button" data-act="demoReset">Vrátit zkušební data do původního stavu</button></div>' : '') + '</div>' +
       '<section>' + sh('list', 'Historie změn') + '<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Kdy</th><th>Co</th><th>Akce</th><th>Záznam</th></tr></thead><tbody>' + (au.length ? au.map(function (a) { var n = a.new || a.old || {}; return '<tr><td>' + esc(U.time(a.at)) + '</td><td>' + esc(a.tbl) + '</td><td>' + esc({ INSERT: 'nový', UPDATE: 'změna', DELETE: 'smazání' }[a.op] || a.op) + '</td><td>' + esc(String(n.title || n.label || n.body || n.name || n.email || n.stage || a.row_id || '').slice(0, 60)) + '</td></tr>'; }).join('') : '<tr><td colspan="4">Zatím nic.</td></tr>') + '</tbody></table></div></div></section>';
   }
+  function strength(pw) { var n = 0; if (pw.length >= 10) n++; if (pw.length >= 14) n++; if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) n++; if (/\d/.test(pw)) n++; if (/[^A-Za-z0-9]/.test(pw)) n++; return Math.min(4, n); }
   function viewProfile() {
-    var p = st.profile, cls = st.role === 'class';
-    return '<div class="head"><h1>Profil</h1></div>' + (cls ? '' : '<form class="card stack" data-form="profile"><div class="grid2">' + field('Jméno', input('name', p.name, 'text', 'maxlength="80" required')) + field('Telefon', input('phone', p.phone, 'tel', 'maxlength="40"')) + field('Co dělám', input('skill', p.skill, 'text', 'maxlength="80"')) + '</div><div><button class="btn primary sm" type="submit">Uložit</button></div></form>') +
-      '<div class="card stack">' + ct('home', 'Aplikace na ploše', 'v') + '<p class="small"><b>iPhone:</b> otevři portál v Safari, klepni na Sdílet a zvol „Přidat na plochu“.<br><b>Mac:</b> v Safari nabídka Soubor → „Přidat do Docku“, v Chromu ikona instalace v adresním řádku.</p></div>' +
-      '<div class="card stack">' + ct('back', 'Krok zpět', 'w') + '<p class="small">Když něco odklikneš omylem, vrať to zkratkou <b>⌘Z</b> (na Windows Ctrl+Z) nebo tlačítkem. Pamatuje si posledních 30 akcí od otevření aplikace. V textovém poli vrací zkratka překlepy.</p><div><button class="btn sm" type="button" data-act="undo">' + icon('back', 16) + 'Vrátit poslední akci</button></div></div><div class="card stack"><div class="small mute">Verze aplikace ' + esc(window.PVERSION || '?') + ' · Přihlášen: ' + esc(st.me.email || (myMember((st.events[0] || {}).id) || {}).label || 'host') + '</div><div><button class="btn sm" type="button" data-act="logout">' + icon('out', 16) + 'Odhlásit</button></div></div>';
+    var p = st.profile, guest = st.role === 'class' || st.me.anon, tab = guest ? 'aplikace' : (route().id || 'ucet'), has2 = (st.factors || []).some(function (f) { return f.status === 'verified'; });
+    var tabs = guest ? [['aplikace', 'Aplikace', 'home']] : [['ucet', 'Účet', 'user'], ['zabezpeceni', 'Zabezpečení', 'key'], ['aplikace', 'Aplikace', 'home']];
+    if (!tabs.some(function (t) { return t[0] === tab; })) tab = tabs[0][0];
+    var roleName = { admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role];
+    var html = '<div class="card hero is-ok acct"><div class="glow" aria-hidden="true"></div>' + face(p, 'huge', roleC()) + '<div class="grow"><span class="stage big c-' + roleC() + '">' + roleName + '</span><h1>' + esc(p.name || (myMember((st.events[0] || {}).id) || {}).label || 'Můj účet') + '</h1><p class="mute sel">' + esc(st.me.email || 'vstup kódem třídy') + '</p></div>' + (guest ? '' : '<div class="secstat">' + ring((has2 ? .5 : 0) + (st.hasPw ? .25 : 0) + (p.avatar ? .1 : 0) + (p.phone ? .15 : 0), has2 ? 'ok' : 'w', has2 ? 'Silné' : 'Základní', 'zabezpečení') + '</div>') + '</div>' +
+      '<nav class="tabs" aria-label="Části účtu">' + tabs.map(function (t) { return '<a class="' + (t[0] === tab ? 'on' : '') + '" href="#/profil/' + t[0] + '">' + icon(t[2], 16) + t[1] + '</a>'; }).join('') + '</nav>';
+    if (tab === 'ucet') {
+      html += '<div class="card stack">' + ct('cam', 'Profilová fotka', 'v') + '<div class="row">' + face(p, 'big', roleC()) + '<label class="btn sm filebtn">' + icon('plus', 16) + (p.avatar ? 'Změnit fotku' : 'Nahrát fotku') + '<input type="file" accept="image/*" data-in="avatar"></label>' + (p.avatar ? '<button class="btn sm ghost" type="button" data-act="avatarDel">Odebrat</button>' : '') + '</div><p class="small mute">Fotka se zmenší na malý čtverec a uloží k tvému účtu. Uvidí ji lidé, se kterými na plesech pracuješ.</p></div>' +
+        '<form class="card stack" data-form="profile">' + ct('user', 'Údaje', 'l') + '<div class="grid2">' + field('Jméno a příjmení', input('name', p.name, 'text', 'maxlength="80" autocomplete="name" required')) + field('Telefon', input('phone', p.phone, 'tel', 'maxlength="40" autocomplete="tel"')) + field('Co dělám', input('skill', p.skill, 'text', 'maxlength="80" placeholder="např. Fotograf, DJ"')) + field('E-mail', input('email_ro', st.me.email || '', 'email', 'disabled'), 'E-mail slouží k přihlášení. Změnu ti udělá produkce.') + '</div><div><button class="btn primary" type="submit">Uložit údaje</button></div></form>';
+    } else if (tab === 'zabezpeceni') {
+      var en = st.enroll;
+      html += '<form class="card stack" data-form="password">' + ct('key', 'Heslo', 'l') + '<p class="small mute">Bez hesla se přihlašuješ odkazem z e-mailu. S heslem to jde rychleji a funguje to i v aplikaci na ploše iPhonu.</p><div class="grid2">' + field('Nové heslo', input('pw', '', 'password', 'autocomplete="new-password" minlength="10" maxlength="72" required data-in="pwMeter"'), 'Aspoň 10 znaků. Nejlíp věta nebo heslo ze správce hesel.') + field('Nové heslo znovu', input('pw2', '', 'password', 'autocomplete="new-password" minlength="10" maxlength="72" required')) + '</div><div class="meter" id="pwmeter"><i></i><i></i><i></i><i></i><span class="small mute">síla hesla</span></div><div><button class="btn primary" type="submit">Uložit heslo</button></div></form>' +
+        '<div class="card stack">' + '<div class="row between">' + ct('bolt', 'Dvoufázové ověření', has2 ? 'ok' : 'w') + '<span class="stage c-' + (has2 ? 'ok' : 'w') + '">' + (has2 ? 'Zapnuto' : 'Vypnuto') + '</span></div><p class="small mute">Při přihlášení navíc opíšeš kód z ověřovací aplikace (Google Authenticator, 1Password, Apple Hesla). I kdyby ti někdo ukradl heslo nebo e-mail, bez telefonu se dovnitř nedostane. Hlídá to přímo databáze.</p>' +
+        (has2 ? '<div><button class="btn sm" type="button" data-act="mfaOff">Vypnout dvoufázové ověření</button></div>'
+          : en ? '<div class="enroll">' + (en.qr ? '<img class="qr" src="' + esc(en.qr) + '" alt="QR kód pro ověřovací aplikaci">' : '') + '<div class="stack grow"><p class="small">1. Naskenuj QR kód v ověřovací aplikaci, nebo zadej tajný klíč ručně:</p><div class="code sel">' + esc(en.secret) + '</div><form class="stack" data-form="mfaOn"><p class="small">2. Opiš šestimístný kód, který aplikace ukáže:</p>' + field('Kód z aplikace', input('code', '', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" required')) + '<div class="row"><button class="btn primary" type="submit">Zapnout</button><button class="btn ghost" type="button" data-act="mfaCancel">Zrušit</button></div></form></div></div>'
+          : '<div><button class="btn primary" type="button" data-act="mfaStart">' + icon('bolt', 16) + 'Zapnout dvoufázové ověření</button></div>') + '</div>' +
+        '<div class="card stack">' + ct('out', 'Přihlášená zařízení', 'p') + '<p class="small mute">Ztratil se ti telefon nebo ses přihlásil na cizím počítači? Odhlas se jedním tlačítkem všude najednou.</p><div class="row"><button class="btn sm" type="button" data-act="logout">' + icon('out', 16) + 'Odhlásit toto zařízení</button><button class="btn sm ghost" type="button" data-act="logoutAll">Odhlásit všechna zařízení</button></div></div>';
+    } else {
+      html += '<div class="card stack">' + ct('home', 'Aplikace na ploše', 'v') + '<p class="small"><b>iPhone:</b> otevři portál v Safari, klepni na Sdílet a zvol „Přidat na plochu“.<br><b>Mac:</b> v Safari nabídka Soubor → „Přidat do Docku“, v Chromu ikona instalace v adresním řádku.</p></div>' +
+        '<div class="card stack">' + ct('back', 'Krok zpět', 'w') + '<p class="small">Když něco odklikneš omylem, vrať to zkratkou <b>⌘Z</b> (na Windows Ctrl+Z) nebo tlačítkem. Pamatuje si posledních 30 akcí od otevření aplikace. V textovém poli vrací zkratka překlepy.</p><div><button class="btn sm" type="button" data-act="undo">' + icon('back', 16) + 'Vrátit poslední akci</button></div></div>' +
+        '<div class="card stack">' + ct('search', 'Rychlé hledání', 'l') + '<p class="small">Zkratkou <b>⌘K</b> najdeš odkudkoli ples, úkol, člověka nebo stránku.</p></div>' +
+        '<div class="card stack"><div class="small mute">Verze aplikace ' + esc(window.PVERSION || '?') + '. Novou verzi ti portál sám nabídne pruhem s tlačítkem Aktualizovat.</div><div><button class="btn sm" type="button" data-act="logout">' + icon('out', 16) + 'Odhlásit</button></div></div>';
+    }
+    return html;
   }
 
   // =====================================================================
@@ -529,7 +561,7 @@
   function shell(inner, page) {
     var nav = NAV[st.role], badge = openTasks(st.role === 'admin' ? 'admin' : st.role === 'class' ? 'class' : st.role).length;
     var links = nav.map(function (n) { var on = page === n[0] || (page === 'z' && n[0] === 'zakazky'); return '<a class="' + (on ? 'on' : '') + '" href="#/' + n[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(n[2], 22) + '<span>' + n[1] + '</span>' + (n[0] === 'prehled' && badge ? '<b class="badge">' + badge + '</b>' : '') + '</a>'; }).join('');
-    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><button class="searchbtn" type="button" data-act="search">' + icon('search', 18) + '<span>Hledat</span><kbd>⌘K</kbd></button><button class="searchbtn" type="button" data-act="undo">' + icon('back', 18) + '<span>Krok zpět</span><kbd>⌘Z</kbd></button><nav aria-label="Hlavní menu">' + links + '</nav><div class="who"><i class="av c-' + (st.role === 'admin' ? 'l' : st.role === 'crew' ? 'v' : st.role === 'partner' ? 'w' : 'p') + '">' + esc(U.ini(st.profile.name || st.me.email || 'Host')) + '</i><div class="grow small"><b>' + esc(st.profile.name || st.me.email || 'Host') + '</b><div class="mute">' + ({ admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role]) + (S.mode === 'demo' ? ' · zkušební režim' : '') + '</div><div class="ver">verze ' + esc(window.PVERSION || '?') + '</div></div></div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '<button type="button" data-act="search">' + icon('search', 22) + '<span>Hledat</span></button></nav></div>';
+    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><button class="searchbtn" type="button" data-act="search">' + icon('search', 18) + '<span>Hledat</span><kbd>⌘K</kbd></button><button class="searchbtn" type="button" data-act="undo">' + icon('back', 18) + '<span>Krok zpět</span><kbd>⌘Z</kbd></button><nav aria-label="Hlavní menu">' + links + '</nav><a class="who" href="#/profil" aria-label="Můj účet">' + face(st.profile, '', roleC()) + '<div class="grow small"><b>' + esc(st.profile.name || st.me.email || 'Host') + '</b><div class="mute">' + ({ admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role]) + (S.mode === 'demo' ? ' · zkušební režim' : '') + '</div><div class="ver">verze ' + esc(window.PVERSION || '?') + '</div></div>' + icon('cog', 16) + '</a></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '<button type="button" data-act="search">' + icon('search', 22) + '<span>Hledat</span></button></nav></div>';
   }
   // čísla při příchodu na stránku doběhnou od nuly
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -548,6 +580,7 @@
     if (!st.loaded) { root.innerHTML = '<div class="splash"><span class="logo">pop<i>!</i>tchy</span></div>'; return; }
     var keepY = window.scrollY, r = route(), html;
     if (st.role === 'out') { root.innerHTML = viewAuth(); return; }
+    if (st.role === 'mfa') { root.innerHTML = viewMfa(); return; }
     if (st.role === 'none') { root.innerHTML = viewNone(); return; }
     var page = r.page, id = r.id, tab = r.tab;
     if (st.role === 'class') { if (page !== 'profil') { page = 'prehled'; id = (st.events[0] || {}).id; } }
@@ -600,6 +633,12 @@
     listView: function (el) { listView = el.getAttribute('data-id'); render(); },
     search: function () { openCmd(); },
     undo: function () { undo(); },
+    pwToggle: function () { st.pwLogin = !st.pwLogin; render(); },
+    avatarDel: function () { run(async function () { st.profile = await S.update('profiles', { id: st.me.id }, { avatar: '' }); render(); }, 'Fotka odebrána.'); },
+    mfaStart: function () { run(async function () { st.enroll = await S.mfaEnroll(); render(); }); },
+    mfaCancel: function () { st.enroll = null; render(); },
+    mfaOff: function () { run(async function () { var f = (st.factors || []).filter(function (x) { return x.status === 'verified'; }); for (var i = 0; i < f.length; i++) await S.mfaRemove(f[i].id); st.factors = await S.factors(); render(); }, 'Dvoufázové ověření je vypnuté.'); },
+    logoutAll: function () { run(async function () { await S.logoutAll(); st.extra = {}; await loadAll(); location.hash = ''; render(); }, 'Odhlášeno na všech zařízeních.'); },
     setRole: function (el) { run(async function () { await S.update('profiles', { id: el.getAttribute('data-id') }, { role: el.getAttribute('data-v') }); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Role změněna.'); },
     toHot: function () { var x = document.getElementById('hot'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     calGo: function (el) { calDay = el.getAttribute('data-id'); calM = calDay.slice(0, 7); go('kalendar'); },
@@ -666,7 +705,11 @@
     deliver: function (f) { var d = formData(f); if (d.url && !U.safeUrl(d.url)) { toast('Odkaz musí začínat https://', true); return; } run(async function () { var patch = { url: d.url, note: d.note, submitted_by: st.profile.name || 'štáb' }; if (st.role === 'admin') { var cur = st.deliveries.filter(function (x) { return x.id === f.getAttribute('data-id'); })[0]; if (cur && cur.status === 'waiting' && d.url) patch.status = 'submitted'; } await S.update('deliveries', { id: f.getAttribute('data-id') }, patch); await reload(); }, st.role === 'admin' ? 'Uloženo.' : 'Odevzdáno. Produkce to zkontroluje.'); },
     invite: function (f) { var d = formData(f); run(async function () { await S.insert('invites', { email: d.email.toLowerCase(), role: d.role, name: d.name, skill: d.skill }); st.extra.invites = await S.select('invites', {}); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Pozvánka uložena. Dej mu vědět, ať se přihlásí tímto e-mailem.'); },
     settings: function (f) { var d = formData(f); run(async function () { st.settings = await S.update('settings', { id: 1 }, { capacity: +d.capacity, hold_days: +d.hold_days, lead_days: +d.lead_days, delivery_days: +d.delivery_days }); render(); }, 'Uloženo.'); },
-    profile: function (f) { var d = formData(f); run(async function () { st.profile = await S.update('profiles', { id: st.me.id }, { name: d.name, phone: d.phone, skill: d.skill }); render(); }, 'Uloženo.'); }
+    profile: function (f) { var d = formData(f); run(async function () { st.profile = await S.update('profiles', { id: st.me.id }, { name: d.name, phone: d.phone, skill: d.skill }); render(); }, 'Uloženo.'); },
+    pwLogin: function (f) { var d = formData(f); run(async function () { await S.loginPassword(d.email.toLowerCase(), f.elements.password.value); st.pwLogin = false; await afterLogin(); }); },
+    mfaLogin: function (f) { var code = formData(f).code.replace(/\D/g, ''); run(async function () { var fa = (st.factors || []).filter(function (x) { return x.status === 'verified'; })[0]; await S.mfaVerify(fa.id, code); await afterLogin(); }, 'Ověřeno.'); },
+    password: function (f) { var a = f.elements.pw.value, b = f.elements.pw2.value; if (a !== b) { toast('Hesla se neshodují.', true); return; } if (strength(a) < 2) { toast('Heslo je příliš slabé. Použij aspoň 10 znaků, nejlíp i číslici nebo velké písmeno.', true); return; } run(async function () { await S.setPassword(a); st.hasPw = true; f.reset(); render(); }, 'Heslo je uložené. Příště se můžeš přihlásit heslem.'); },
+    mfaOn: function (f) { var code = formData(f).code.replace(/\D/g, ''); run(async function () { await S.mfaVerify(st.enroll.id, code); st.enroll = null; st.factors = await S.factors(); render(); boom(window.innerWidth / 2, 240, true); }, 'Dvoufázové ověření je zapnuté.'); }
   };
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-act]'); if (!el || el.disabled) return; var fn = ACT[el.getAttribute('data-act')]; if (fn) { e.preventDefault(); fn(el); } });
   document.addEventListener('submit', function (e) { var f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); var fn = FORM[f.getAttribute('data-form')]; if (fn) fn(f); });
@@ -675,6 +718,15 @@
     if (k === 'role') run(async function () { await S.update('profiles', { id: el.getAttribute('data-id') }, { role: el.value }); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Role změněna.');
     if (k === 'inqDate') { keepInq(el.form); inq.state = null; if (!inq.date) { render(); return; } S.rpc('availability', { p_from: inq.date, p_to: inq.date }).then(function (r) { inq.state = r && r[0] ? r[0].state : null; }).catch(function () { inq.state = null; }).finally(function () { if (st.role === 'out' && st.auth === 'inq' && !document.querySelector('form[data-form="inquiry"] :focus')) render(); else if (st.role === 'out' && st.auth === 'inq') { keepInq(document.querySelector('form[data-form="inquiry"]')); render(); } }); }
     if (k === 'inqNum') { keepInq(el.form); render(); }
+    if (k === 'avatar' && el.files && el.files[0]) {
+      var file = el.files[0]; if (!/^image\//.test(file.type) || file.size > 12e6) { toast('Vyber prosím obrázek do 12 MB.', true); return; }
+      var rd = new FileReader(); rd.onload = function () { var img = new Image(); img.onload = function () {
+        var c = document.createElement('canvas'), n = 192, m = Math.min(img.width, img.height); c.width = c.height = n;
+        c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, n, n);
+        var data = c.toDataURL('image/jpeg', 0.82);
+        run(async function () { st.profile = await S.update('profiles', { id: st.me.id }, { avatar: data }); render(); }, 'Fotka uložena.');
+      }; img.onerror = function () { toast('Obrázek se nepodařilo načíst.', true); }; img.src = rd.result; }; rd.readAsDataURL(file);
+    }
   });
   // rychlé hledání (⌘K): plesy, úkoly, lidé a stránky na jednom místě
   var cmd = document.createElement('div'); cmd.id = 'cmd'; cmd.hidden = true;
@@ -685,6 +737,7 @@
   function cmdItems() {
     var out = [];
     (NAV[st.role] || []).forEach(function (n) { out.push({ t: n[1], s: 'Stránka', i: n[2], c: 'n', h: n[0] }); });
+    out.push({ t: 'Můj účet', s: 'Profil, fotka, heslo, dvoufázové ověření', i: 'user', c: 'l', h: 'profil', k: 'ucet heslo zabezpeceni 2fa' });
     st.events.forEach(function (e) { out.push({ t: e.title, s: (e.school || '') + ' · ' + U.date(e.date, true) + ' · ' + C.stage(e.stage).short, i: 'cal', c: stageC(e.stage), h: st.role === 'class' ? 'prehled' : 'z/' + e.id, k: e.venue + ' ' + e.code }); });
     st.tasks.filter(function (t) { return !t.done && ev(t.event_id); }).forEach(function (t) { var e = ev(t.event_id); out.push({ t: t.title, s: 'Úkol · ' + e.title + (t.due ? ' · ' + U.date(t.due) : ''), i: 'check', c: AUDC[t.audience], h: (st.role === 'class' ? 'prehled/' : 'z/') + e.id + '/ukoly' }); });
     if (st.role === 'admin') (st.extra.profiles || []).filter(function (x) { return x.email; }).forEach(function (x) { out.push({ t: x.name || x.email, s: 'Člověk · ' + (x.skill || x.email), i: 'user', c: 'v', h: 'lide', k: x.email }); });
@@ -714,7 +767,8 @@
     var lightRaf = 0, lightEv = null;
     document.addEventListener('pointermove', function (e) { lightEv = e; if (lightRaf) return; lightRaf = requestAnimationFrame(function () { lightRaf = 0; var c = lightEv.target.closest && lightEv.target.closest('.card,.kpi,.kcard'); if (!c) return; var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (lightEv.clientX - r.left) + 'px'); c.style.setProperty('--my', (lightEv.clientY - r.top) + 'px'); }); }, { passive: true });
   }
-  window.addEventListener('hashchange', function () { st.editing = null; closeCmd(); render(); });
+  document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('data-in') === 'pwMeter') { var m = document.getElementById('pwmeter'); if (m) m.setAttribute('data-n', strength(e.target.value)); } });
+  window.addEventListener('hashchange', function () { st.editing = null; st.enroll = null; closeCmd(); render(); });
   // průběžné obnovení: při návratu do aplikace a každou minutu, pokud zrovna nic nepíšeš
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   async function refresh() { if (st.busy || typing() || st.role === 'out' || document.hidden) return; try { var keep = st.extra; await loadAll(); st.extra = {}; Object.keys(keep).forEach(function (k) { if (k.indexOf('codes:') === 0) st.extra[k] = keep[k]; }); render(); } catch (e) { /* zkusíme příště */ } }

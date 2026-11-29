@@ -317,6 +317,16 @@ body::before{content:"";position:fixed;z-index:-1;inset:-20% auto auto -15%;widt
 /* pruh: vyšla nová verze */
 #newver{position:fixed;z-index:95;left:50%;top:calc(12px + env(safe-area-inset-top,0px));translate:-50% 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,560px);padding:10px 12px 10px 16px;border-radius:16px;border:1px solid rgba(212,255,58,.5);background:linear-gradient(135deg,#2A2456,#17142F);box-shadow:0 24px 60px -20px rgba(0,0,0,.85),0 0 0 4px rgba(212,255,58,.1);font-weight:600;font-size:.92rem;animation:rise .45s cubic-bezier(.2,.9,.3,1.200)}
 
+/* účet */
+.av.photo{padding:0;overflow:hidden;background:var(--bg2)} .av img{display:block;width:100%;height:100%;object-fit:cover}
+.av.huge{width:96px;height:96px;border-radius:28px;font-size:1.6rem;rotate:-4deg;box-shadow:0 18px 40px -18px var(--c)}
+a.who{text-decoration:none;color:var(--fg);transition:border-color .18s ease,background .18s ease,translate .18s ease} a.who:hover{border-color:var(--lime);background:rgba(212,255,58,.07);translate:0 -2px} a.who > svg{flex:none;color:var(--mute);transition:rotate .5s ease} a.who:hover > svg{rotate:90deg;color:var(--lime)}
+.acct{gap:20px} .acct h1{margin-top:8px} .secstat .ring{width:104px;height:104px} .secstat .ring svg{width:104px;height:104px} .secstat .ring b{font-size:.82rem}
+.filebtn{cursor:pointer} .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.meter{display:flex;align-items:center;gap:6px} .meter i{flex:1;max-width:70px;height:6px;border-radius:4px;background:var(--line2);transition:background .2s ease} .meter span{margin-left:6px}
+.meter[data-n="1"] i:nth-child(-n+1){background:var(--pink)} .meter[data-n="2"] i:nth-child(-n+2){background:var(--warn)} .meter[data-n="3"] i:nth-child(-n+3){background:var(--lime)} .meter[data-n="4"] i:nth-child(-n+4){background:var(--ok)}
+.enroll{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start} .qr{width:176px;height:176px;border-radius:14px;background:#fff;padding:8px;flex:none} .enroll .code{padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px dashed var(--line2);font-size:.9rem;overflow-wrap:anywhere}
+
 /* kalendář */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal > span{font-size:.72rem;color:var(--mute);text-align:center}
