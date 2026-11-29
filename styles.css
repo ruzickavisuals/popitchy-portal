@@ -402,7 +402,7 @@ a.who.on{border-color:var(--lime);background:linear-gradient(135deg,rgba(212,255
 .bellbtn{text-decoration:none;position:relative} .bellbtn.on{border-color:var(--lime);color:var(--lime)} .bellbtn .badge{margin-left:auto}
 .bellfab{display:none}
 .frow{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--fg);transition:translate .18s ease,border-color .18s ease} .frow > * + *{margin-top:0 !important} .frow:hover{translate:0 -3px;border-color:var(--lime)}
-.strip.fin{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))} .strip.fin .stat b{white-space:nowrap} .ftot{color:var(--c);font-family:var(--display);font-size:1.1rem}
+.strip.fin{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))} .strip.fin .stat b{white-space:nowrap} .ftot{color:var(--c);font-family:var(--display);font-size:1.1rem}
 .fbar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:rgba(244,242,236,.08)} .fbar i{display:block;height:100%;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 @media (max-width:820px){
   .bellfab{display:flex;align-items:center;justify-content:center;position:fixed;z-index:19;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:14px;border:1px solid var(--line2);background:rgba(23,20,47,.92);backdrop-filter:blur(10px);color:var(--fg)}
