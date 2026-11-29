@@ -5,7 +5,8 @@
 (function () {
   'use strict';
   var CFG = window.POPITCHY_CONFIG || {};
-  var CLOUD = !!(CFG.supabaseUrl && CFG.supabaseKey);
+  // adresa s ?ukazka=… vždy otevře zkušební režim (ukázka bez ostrých dat)
+  var CLOUD = !!(CFG.supabaseUrl && CFG.supabaseKey) && !/^\?ukazka=[a-z]+$/.test(location.search);
   var U = window.PU;
 
   function fail(msg) { var e = new Error(msg); e.friendly = true; return e; }
