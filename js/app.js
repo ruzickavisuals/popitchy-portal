@@ -43,6 +43,11 @@
     st.priv = {}; res[6].forEach(function (p) { st.priv[p.event_id] = p; });
     var r = st.profile.active === false ? 'none' : st.profile.role;
     st.role = r === 'admin' || r === 'crew' || r === 'partner' ? r : st.members.some(function (m) { return m.user_id === st.me.id && (m.kind === 'committee' || m.kind === 'student'); }) ? 'class' : 'none';
+    // Produkce: nové poptávky z webu dostanou své úkoly hned při načtení (opakování nic nezdvojí).
+    if (st.role === 'admin') {
+      var fresh = st.events.filter(function (e) { return e.stage !== 'lost' && !st.tasks.some(function (t) { return t.event_id === e.id; }); });
+      if (fresh.length) { for (var i = 0; i < fresh.length; i++) await C.sync(fresh[i], st.priv[fresh[i].id], st.settings); st.tasks = await S.select('tasks', { order: 'sort.asc' }); }
+    }
     st.loaded = true;
   }
   async function reload() { await loadAll(); render(); }
