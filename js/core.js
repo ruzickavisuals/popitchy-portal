@@ -243,6 +243,7 @@
         { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
       ],
       deliveries: [], payments: [], blocks: [], audit: [],
+      costs: [['e1', 'Doprava Brno a zpět', 600, 'travel'], ['e5', 'Doprava', 900, 'travel'], ['e5', 'Půjčení druhého světla', 1200, 'gear'], [null, 'Úložiště na fotky a videa (rok)', 2400, 'other']].map(function (r) { return { id: U.uid(), event_id: r[0], label: r[1], amount: r[2], kind: r[3], paid_on: null, created_at: now, deleted_at: null }; }),
       todos: [['Zavolat do KD Semilasso kvůli příjezdu', 'task', 2, 0, 1], ['Koupit náhradní baterie do blesků', 'task', 1, 1, 3], ['Poslat Patrikovi ukázku barev fotek', 'remind', 1, 2, null], ['Nápad: fotostěna s neonem pop!tchy', 'idea', 0, 3, null], ['Zálohovat disky po víkendu', 'task', 1, 4, 6]].map(function (r) { return { id: U.uid(), user_id: 'admin', title: r[0], note: '', kind: r[1], prio: r[2], done: false, due: r[4] === null ? null : U.addDays(t, r[4]), sort: r[3], created_at: now, deleted_at: null }; })
     };
     db.profiles.push(prof('eva', 'Eva Malá', 'none'));

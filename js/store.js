@@ -126,6 +126,7 @@
     if (db) return db;
     try { db = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { db = null; }
     if (!db || db.v !== 1) { db = window.PSEED(); persist(); }
+    db.todos = db.todos || []; db.costs = db.costs || [];
     return db;
   }
   function persist() { try { localStorage.setItem(DKEY, JSON.stringify(db)); } catch (e) { /* bez úložiště běží jen do zavření */ } }
@@ -223,7 +224,8 @@
     tasks: { done: false, done_by: '', done_at: null, due: null, auto_key: null, sort: 0 },
     deliveries: { url: '', status: 'waiting', note: '', submitted_by: '', auto_key: null },
     payments: { paid_at: null, auto_key: null }, blocks: { note: '', active: true },
-    todos: { note: '', kind: 'task', prio: 1, done: false, due: null, sort: 0, deleted_at: null }
+    todos: { note: '', kind: 'task', prio: 1, done: false, due: null, sort: 0, deleted_at: null },
+    costs: { event_id: null, kind: 'other', paid_on: null, deleted_at: null }
   };
   function wait(v) { return new Promise(function (res) { setTimeout(function () { res(v); }, 60); }); }
   function attempt(fn) { return new Promise(function (res, rej) { setTimeout(function () { try { res(fn()); } catch (e) { rej(e); } }, 60); }); }
