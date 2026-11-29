@@ -126,7 +126,7 @@
     if (db) return db;
     try { db = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) { db = null; }
     if (!db || db.v !== 1) { db = window.PSEED(); persist(); }
-    db.todos = db.todos || []; db.costs = db.costs || [];
+    db.todos = db.todos || []; db.costs = db.costs || []; db.reviews = db.reviews || []; db.docs = db.docs || [];
     return db;
   }
   function persist() { try { localStorage.setItem(DKEY, JSON.stringify(db)); } catch (e) { /* bez úložiště běží jen do zavření */ } }
@@ -152,6 +152,8 @@
       case 'deliveries': k = kindOf(r.event_id); return k === 'crew' || k === 'partner' || (r.status === 'published' && (k === 'committee' || k === 'student'));
       case 'payments': return kindOf(r.event_id) === 'committee';
       case 'todos': return r.user_id === u.id;
+      case 'reviews': return r.user_id === u.id;
+      case 'docs': k = kindOf(r.event_id); return !r.deleted_at && !!k && (r.audience === 'all' || (r.audience === 'class' && (k === 'committee' || k === 'student')) || (r.audience === 'crew' && (k === 'crew' || k === 'partner')));
       default: return false;
     }
   }
@@ -225,7 +227,8 @@
     deliveries: { url: '', status: 'waiting', note: '', submitted_by: '', auto_key: null },
     payments: { paid_at: null, auto_key: null }, blocks: { note: '', active: true },
     todos: { note: '', kind: 'task', prio: 1, done: false, due: null, sort: 0, deleted_at: null },
-    costs: { event_id: null, kind: 'other', paid_on: null, deleted_at: null }
+    costs: { event_id: null, kind: 'other', paid_on: null, deleted_at: null, paid_by: 'a' },
+    reviews: { body: '', author: '', publish: false }, docs: { audience: 'class', note: '', deleted_at: null }
   };
   function wait(v) { return new Promise(function (res) { setTimeout(function () { res(v); }, 60); }); }
   function attempt(fn) { return new Promise(function (res, rej) { setTimeout(function () { try { res(fn()); } catch (e) { rej(e); } }, 60); }); }
@@ -266,6 +269,7 @@
         var out = (many ? row : [row]).map(function (r) {
           var n = Object.assign({ id: U.uid(), created_at: new Date().toISOString() }, DEFAULTS[t] || {}, r);
           if (t === 'todos') { n.user_id = u.id; d[t] = d[t] || []; d[t].push(n); return n; }
+          if (t === 'reviews') { var rk = kindOf(n.event_id), re = d.events.filter(function (x) { return x.id === n.event_id; })[0]; if ((rk !== 'committee' && rk !== 'student') || !re || (re.stage !== 'done' && re.stage !== 'closed') || d.reviews.some(function (x) { return x.event_id === n.event_id && x.user_id === u.id; })) throw fail('Hodnocení teď uložit nejde.'); n.user_id = u.id; d.reviews.push(n); log(t, 'INSERT', null, n); return n; }
           if (t === 'messages') { if (!isAdmin() && !(canSee(n.event_id, n.channel) && kindOf(n.event_id) !== 'student')) throw fail('Na tohle nemáš oprávnění.'); n.author = u.id; }
           else if (!isAdmin()) throw fail('Na tohle nemáš oprávnění.');
           d[t].push(n); log(t, 'INSERT', null, n); return n;
@@ -283,6 +287,7 @@
     update: function (t, match, patch) {
       return attempt(function () {
         var d = load(), row = d[t].filter(function (r) { return Object.keys(match).every(function (k) { return String(r[k]) === String(match[k]); }); })[0];
+        if (t === 'reviews') { if (!row || row.user_id !== meDemo().id) throw fail('Změna se neuložila.'); Object.assign(row, patch); persist(); return JSON.parse(JSON.stringify(row)); }
         if (t === 'todos') { if (!row || row.user_id !== meDemo().id) throw fail('Změna se neuložila.'); Object.assign(row, patch); persist(); return JSON.parse(JSON.stringify(row)); }
         if (!row || !(isAdmin() || visible(t, row))) throw fail('Změna se neuložila. Nejspíš na ni nemáš oprávnění.');
         var before = JSON.parse(JSON.stringify(row)), k = row.event_id ? kindOf(row.event_id) : (t === 'events' ? kindOf(row.id) : null);

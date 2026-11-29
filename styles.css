@@ -411,6 +411,18 @@ a.who.on{border-color:var(--lime);background:linear-gradient(135deg,rgba(212,255
   .topbar{padding-right:54px}
 }
 
+/* hodnocení, dokumenty, vyrovnání */
+.stars{display:flex;gap:6px} .starbtn{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;border:1px solid var(--line2);background:rgba(244,242,236,.03);color:var(--mute);transition:scale .2s cubic-bezier(.3,1.6,.5,1),color .15s ease,border-color .15s ease,rotate .2s ease}
+.starbtn:hover{scale:1.12;rotate:-8deg;color:var(--yellow,#FFC857);border-color:var(--yellow,#FFC857)} .starbtn.on{color:#14102B;background:linear-gradient(135deg,#FFE08A,#FFC857);border-color:#FFC857} .starbtn.on svg{fill:currentColor}
+.starline{display:inline-flex;gap:2px} .starline i{color:var(--line2)} .starline i.on{color:#FFC857} .starline i.on svg{fill:currentColor}
+.rev{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;border:1px solid var(--line2);background:rgba(244,242,236,.03)} .rev p{margin:0}
+.doclist{display:flex;flex-direction:column;gap:8px}
+.doc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);border-left:4px solid var(--c);background:rgba(244,242,236,.03);color:var(--fg);text-decoration:none;transition:translate .18s ease,box-shadow .18s ease}
+.doc:hover{translate:3px 0;box-shadow:-6px 0 18px -10px var(--c)} .doc .ic{flex:none;width:32px;height:32px;border-radius:10px} .doc .grow{display:flex;flex-direction:column;min-width:0;flex:1 1 160px} a.doc > svg:last-child{flex:none;rotate:180deg;color:var(--mute)}
+.settle{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)} .settle .etitle{color:var(--c)}
+.settleout{padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid var(--c);font-weight:700;font-size:1.05rem} .settleout b{font-family:var(--display);color:var(--c)}
+@media (max-width:420px){.starbtn{width:46px;height:46px}}
+
 /* kalendář */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal > span{font-size:.72rem;color:var(--mute);text-align:center}

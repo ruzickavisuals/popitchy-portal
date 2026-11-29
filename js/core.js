@@ -214,7 +214,7 @@
   window.PSEED = function () {
     var now = new Date().toISOString(), t = U.today();
     function u(id, email) { return { id: id, email: email }; }
-    var users = { admin: u('admin', 'filip@ukazka.popitchy'), patrik: u('patrik', 'patrik@ukazka.popitchy'), tomas: u('tomas', 'tomas@ukazka.popitchy'), klara: u('klara', 'klara@ukazka.popitchy'), eva: u('eva', 'eva@ukazka.popitchy'), dj: u('dj', 'dj@ukazka.popitchy'), anna: u('anna', 'anna@ukazka.popitchy'), jakub: u('jakub', 'jakub@ukazka.popitchy') };
+    var users = { admin: u('admin', 'filip@ukazka.popitchy'), patrik: u('patrik', 'patrik@ukazka.popitchy'), tomas: u('tomas', 'tomas@ukazka.popitchy'), klara: u('klara', 'klara@ukazka.popitchy'), eva: u('eva', 'eva@ukazka.popitchy'), jan: u('jan', 'jan@ukazka.popitchy'), dj: u('dj', 'dj@ukazka.popitchy'), anna: u('anna', 'anna@ukazka.popitchy'), jakub: u('jakub', 'jakub@ukazka.popitchy') };
     function prof(id, name, role, skill) { return { id: id, email: users[id].email, name: name, phone: '', role: role, skill: skill || '', active: true, created_at: now }; }
     function ev(id, title, school, venue, days, students, guests, stage, det) { return { id: id, code: 'P-UKAZ-' + id.toUpperCase().slice(0, 4), title: title, school: school, venue: venue, date: days == null ? null : U.addDays(t, days), guests: guests, students: students, stage: stage, hold_until: stage === 'inquiry' || stage === 'offer' ? U.addDays(t, 5) : null, details: det || { sluzby: { base: 'both', addons: [], partners: [] } }, created_at: now, updated_at: now, deleted_at: null }; }
     var events = [
@@ -229,11 +229,11 @@
     var db = {
       v: 1, me: null, users: users,
       profiles: [prof('admin', 'Filip Růžička', 'admin', 'Hlavní kameraman'), prof('patrik', 'Patrik', 'crew', 'Fotograf'), prof('tomas', 'Tomáš', 'crew', 'Kameraman'), prof('klara', 'Klára', 'crew', 'Fotografka'), prof('dj', 'DJ Marek', 'partner', 'DJ, zvuk a světla'), prof('anna', 'Anna', 'none'), prof('jakub', 'Jakub', 'none')],
-      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14, issuer: { name: 'pop!tchy (ukázka)', ico: '00000000', address: 'Brno', account: '2000145399/0800', mail: 'produkce@ukazka.popitchy', phone: '' } }],
+      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14, issuer: { name: 'pop!tchy (ukázka)', ico: '00000000', address: 'Brno', account: '2000145399/0800', mail: 'produkce@ukazka.popitchy', phone: '', a_name: 'Filip', b_name: 'Patrik', b_share: 50 } }],
       events: events,
       event_private: [priv('e1', 'Anna Nováková'), priv('e2', 'Petr Svoboda'), priv('e3', 'Eva Malá'), priv('e4', 'Tereza Dvořáková'), priv('e5', 'Jan Černý')],
       members: [
-        m('e1', 'anna', 'committee', 'Anna'), m('e3', 'eva', 'committee', 'Eva Malá'), m('e1', 'jakub', 'student', 'Jakub'),
+        m('e1', 'anna', 'committee', 'Anna'), m('e3', 'eva', 'committee', 'Eva Malá'), m('e5', 'jan', 'committee', 'Jan Černý'), m('e1', 'jakub', 'student', 'Jakub'),
         m('e1', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e1', 'tomas', 'crew', 'Tomáš', 'Druhá kamera', 'offered', 6000), m('e1', 'dj', 'partner', 'DJ Marek', 'DJ, zvuk a světla', 'offered', 0),
         m('e5', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e5', 'klara', 'crew', 'Klára', 'Druhý fotograf', 'accepted', 5000)
       ],
@@ -243,10 +243,12 @@
         { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
       ],
       deliveries: [], payments: [], blocks: [], audit: [],
+      reviews: [{ id: U.uid(), event_id: 'e5', user_id: 'jan', stars: 5, body: 'Fotky do týdne a video, u kterého brečela i třídní. Všechno jsme řešili v portálu, žádné nahánění.', author: 'Jan, výbor 4.D', publish: true, created_at: now }],
+      docs: [{ id: U.uid(), event_id: 'e1', title: 'Harmonogram večera', url: 'https://example.com/harmonogram', audience: 'all', note: 'Poslední verze od výboru', created_at: now, deleted_at: null }, { id: U.uid(), event_id: 'e1', title: 'Plánek sálu a místa pro techniku', url: 'https://example.com/planek', audience: 'crew', note: '', created_at: now, deleted_at: null }],
       costs: [['e1', 'Doprava Brno a zpět', 600, 'travel'], ['e5', 'Doprava', 900, 'travel'], ['e5', 'Půjčení druhého světla', 1200, 'gear'], [null, 'Úložiště na fotky a videa (rok)', 2400, 'other']].map(function (r) { return { id: U.uid(), event_id: r[0], label: r[1], amount: r[2], kind: r[3], paid_on: null, created_at: now, deleted_at: null }; }),
       todos: [['Zavolat do KD Semilasso kvůli příjezdu', 'task', 2, 0, 1], ['Koupit náhradní baterie do blesků', 'task', 1, 1, 3], ['Poslat Patrikovi ukázku barev fotek', 'remind', 1, 2, null], ['Nápad: fotostěna s neonem pop!tchy', 'idea', 0, 3, null], ['Zálohovat disky po víkendu', 'task', 1, 4, 6]].map(function (r) { return { id: U.uid(), user_id: 'admin', title: r[0], note: '', kind: r[1], prio: r[2], done: false, due: r[4] === null ? null : U.addDays(t, r[4]), sort: r[3], created_at: now, deleted_at: null }; })
     };
-    db.profiles.push(prof('eva', 'Eva Malá', 'none'));
+    db.profiles.push(prof('eva', 'Eva Malá', 'none')); db.profiles.push(prof('jan', 'Jan Černý', 'none'));
     // ukázkové nabídky a smlouvy: 4.A čeká na odpověď třídy, potvrzené plesy mají podepsáno
     db.event_private.forEach(function (p) { var e = events.filter(function (y) { return y.id === p.event_id; })[0]; p.deal = {}; if (e.stage === 'inquiry') return; var pr = P.price(e.students, e.details), o = { sent_at: now, valid_until: e.hold_until || U.addDays(t, 7), lines: pr.lines.map(function (l) { return { label: l.label, sum: l.sum }; }), total: pr.total, deposit: pr.deposit, rest: pr.rest, students: e.students, note: '' };
       p.deal = { offer: o, contract: { text: P.contract(e, p, db.settings[0], o), made_at: now } };
