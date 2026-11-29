@@ -1,46 +1,23 @@
 # Popitchy portál: spuštění naostro
 
-Portál je hotový a běží ve zkušebním režimu (data jen v jednom zařízení). Naostro ho přepnou tři věci: projekt v Supabase, dva údaje v `config.js` a zveřejnění na GitHub Pages.
-
 Hesla a tajné klíče zadáváš jen ty, přímo v Supabase a na GitHubu. Nikomu je neposílej, ani Claudovi. Jediné, co do aplikace patří, je adresa projektu a **veřejný** klíč.
 
-## 1. Projekt v Supabase (asi 5 minut)
+## Stav k 29. 11. 2026
 
-1. Přihlas se na supabase.com do účtu, kde máš Vyrovnáno.
-2. **New project** → název `popitchy`, region **Frankfurt**, heslo k databázi si nech vygenerovat a ulož do správce hesel.
-3. Otevři **SQL Editor**, vlož celý soubor `supabase/schema.sql`.
-4. Na posledním řádku skriptu změň `tvuj@email.cz` na e-mail, kterým se budeš přihlašovat. Tím se z tebe stane první správce.
-5. Klikni **Run**. Má skončit hláškou „Success“. Kdyby skončil chybou, pošli mi její text.
+Hotovo a ověřeno naostro:
 
-## 2. Přihlašování
+- Portál běží na `https://ruzickavisuals.github.io/popitchy-portal/` a je propojený s projektem `popitchy` v Supabase.
+- Databáze, pravidla přístupu a historie změn jsou nahrané (`supabase/schema.sql`).
+- Vstup třídy kódem je zapnutý, adresa portálu je v Supabase nastavená.
+- Nepřihlášený ani anonymní návštěvník nepřečte žádná data a nemůže si přidělit práva (zkoušeno přímo proti databázi).
+- Poptávka z veřejného formuláře se uloží do databáze.
 
-V **Authentication → Sign In / Providers**:
+## Co zbývá na tobě
 
-1. **Email** nech zapnutý. Zapni „Confirm email“.
-2. Zapni **Anonymous sign-ins**. Díky tomu vstoupí třída kódem bez zakládání účtu.
-3. V **Authentication → Emails → šablona „Magic Link“** nahraď odkaz kódem: do textu vlož `{{ .Token }}`. Portál se přihlašuje šestimístným kódem, protože odkaz z e-mailu by na iPhonu otevřel Safari místo aplikace na ploše.
-4. V **Authentication → Rate Limits** nech výchozí hodnoty.
-
-**E-maily s kódem.** Vestavěná pošta Supabase pošle jen pár e-mailů za hodinu. Pro ostrý provoz nastav v **Authentication → Emails → SMTP Settings** vlastní odesílání přes Google Workspace, stejně jako u The Visuals Studio (postup je v jeho `docs/EMAILY.md`).
-
-## 3. Propojení aplikace
-
-V **Project Settings → API** zkopíruj **Project URL** a **publishable (anon) key** a vlož je do `config.js`:
-
-```js
-window.POPITCHY_CONFIG = {
-  supabaseUrl: 'https://TVUJPROJEKT.supabase.co',
-  supabaseKey: 'sb_publishable_…'
-};
-```
-
-Klíč `service_role` ani heslo k databázi do aplikace nikdy nepatří.
-
-## 4. Zveřejnění
-
-Stejně jako Vyrovnáno: repozitář na GitHubu pod účtem `ruzickavisuals` a GitHub Pages. Adresa bude `https://ruzickavisuals.github.io/popitchy-portal/`. Tohle za tebe udělám, až řekneš.
-
-Potom v Supabase v **Authentication → URL Configuration** nastav **Site URL** na tuto adresu.
+1. **První přihlášení.** Na portálu zadej svůj e-mail, přijde ti zpráva od Supabase s odkazem. Klikni na něj v prohlížeči, kde máš portál otevřený. Jsi první správce.
+2. **Přihlášení kódem pro aplikaci na ploše iPhonu.** Odkaz z e-mailu otevře Safari, ne aplikaci na ploše. Aby šlo opsat šestimístný kód, nastav v Supabase **Authentication → Emails → SMTP Settings** vlastní odesílání (Google Workspace, postup jako v `docs/EMAILY.md` u The Visuals Studio) a do šablon „Magic link or OTP“ a „Confirm sign up“ přidej `{{ .Token }}`. Bez vlastního SMTP Supabase šablony upravit nedovolí a pošle jen pár e-mailů za hodinu.
+3. **Heslo k databázi.** Při zakládání ho vygeneroval Supabase a nikdo ho neviděl. Až ho budeš potřebovat (zálohy), nastav si nové v **Project Settings → Database → Reset database password** a ulož ho do správce hesel.
+4. **Denní záloha.** Viz níže.
 
 ## 5. Instalace na plochu
 
@@ -62,11 +39,11 @@ Potom v Supabase v **Authentication → URL Configuration** nastav **Site URL** 
 1. **Z aplikace nejde nic smazat.** Nikdo, ani produkce, nemá v databázi právo mazat.
 2. **Historie změn.** Každý zápis se ukládá i s původní hodnotou do tabulky `audit`. Z ní jde obnovit cokoli.
 3. **Ruční záloha.** Nastavení → Stáhnout zálohu. Ulož soubor mimo počítač.
-4. **Automatická denní záloha** celé databáze: `docs/zalohy/zaloha.yml`. Běží na GitHubu v soukromém repozitáři a potřebuje jeden tajný údaj (adresu databáze), který tam vložíš ty. Bezplatný tarif Supabase vlastní zálohy nedělá, proto tenhle krok nevynechej.
+4. **Automatická denní záloha** celé databáze do soukromého repozitáře `ruzickavisuals/popitchy-zalohy`. Zbývají dva kroky: v Terminálu jednou spusť `gh auth refresh -h github.com -s workflow` (pak tam Claude nahraje soubor `docs/zalohy/zaloha.yml`) a v repozitáři vlož tajný údaj `SUPABASE_DB_URL` (Settings → Secrets and variables → Actions). Bezplatný tarif Supabase vlastní zálohy nedělá, proto tenhle krok nevynechej.
 5. **Pozor na uspání projektu.** Bezplatný projekt Supabase se po týdnu bez provozu pozastaví. Denní záloha ho zároveň udržuje vzhůru.
 
 ## Co ještě není
 
 - Portál neposílá vlastní e-maily (upozornění na úkol, nabídku). Všechno je vidět v portálu po otevření.
 - Soubory se nenahrávají do portálu, odevzdává se odkazem na sdílenou složku.
-- Ostrý režim se Supabase jsem nemohl vyzkoušet, dokud projekt neexistuje. Vyzkoušený je zkušební režim se stejnými pravidly.
+- Naostro je vyzkoušená poptávka, obsazenost, vstup kódem a zabezpečení. Obrazovky produkce, štábu a třídy jsou vyzkoušené ve zkušebním režimu se stejnými pravidly; naostro je projdi po prvním přihlášení.
