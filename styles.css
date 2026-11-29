@@ -378,6 +378,22 @@ a.who.on{border-color:var(--lime);background:linear-gradient(135deg,rgba(212,255
 .todotile .todo{padding:8px 10px} .todotile .todoadd > .in{flex:1 1 140px}
 @media (max-width:560px){.todo .iconbtn[data-act="todoMove"]{display:none}}
 
+/* nabídka, smlouva a QR platba */
+.dealsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dealsteps > div{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:rgba(244,242,236,.03);transition:translate .18s ease,border-color .18s ease} .dealsteps > div + div{margin-top:0 !important}
+.dealsteps > div:hover{translate:0 -3px} .dealsteps .done{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)} .dealsteps .now{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.dealsteps b{font-size:.86rem;min-width:0} .dealsteps .ic{flex:none;width:30px;height:30px;border-radius:9px}
+.contract{margin:0;max-height:420px;overflow:auto;padding:16px;border-radius:14px;border:1px solid var(--line2);background:#F6F3EC;color:#14102B;font:500 .86rem/1.6 Inter,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.contract:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.chk{display:flex;align-items:flex-start;gap:10px;font-size:.92rem;cursor:pointer} .chk input{flex:none;width:20px;height:20px;margin-top:1px;accent-color:var(--lime)}
+.hint{border-color:color-mix(in srgb,var(--c) 55%,transparent);text-decoration:none;color:var(--fg)} a.hint:hover{translate:0 -2px}
+.dealcta{text-decoration:none} .dealcta .etitle{font-size:1.4rem}
+.btn.shout{rotate:-1.200deg;box-shadow:4px 4px 0 var(--pink)} .btn.shout:hover{rotate:0deg}
+.paybox{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding:14px;border-radius:14px;border:1px solid var(--line2);background:rgba(244,242,236,.03)}
+.qrw{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:14px;background:#fff;color:#14102B;font-weight:700} .qr{display:block;width:180px;height:180px;max-width:60vw;max-height:60vw}
+.paybox .facts{grid-template-columns:minmax(0,1fr)} .paybox > .grow{flex:1 1 220px;min-width:0} .paybox .facts dd{display:flex;align-items:center;gap:6px;white-space:nowrap} .paybox .iconbtn{width:28px;height:28px}
+@media (max-width:560px){.dealsteps{grid-template-columns:minmax(0,1fr)} .paybox{justify-content:center}}
+
 /* kalendář */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal > span{font-size:.72rem;color:var(--mute);text-align:center}

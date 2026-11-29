@@ -91,12 +91,12 @@
     if (ev.stage === 'lost' || ix < 0) return { tasks: [], payments: [], deliveries: [] };
     t('a-offer', 'admin', 'Ověřit termín a poslat nabídku', U.addDays(made, 1));
     if (ix >= 1) {
+      t('a-codes', 'admin', 'Vytvořit kódy třídy a poslat je výboru', U.addDays(U.today(), 1));
       t('c-sign', 'class', 'Projít nabídku a podepsat smlouvu', ev.hold_until || U.addDays(made, 7));
       t('a-remind', 'admin', 'Připomenout nabídku, rezervace termínu končí', ev.hold_until ? U.addDays(ev.hold_until, -2) : null);
     }
     if (ix >= 2) {
       var price = P.price(ev.students, ev.details), base = U.today();
-      t('a-codes', 'admin', 'Vytvořit kódy třídy a poslat je výboru', U.addDays(base, 1));
       t('a-crew', 'admin', 'Obsadit štáb: 2 fotografové a 2 kameramani', U.addDays(base, 14));
       t('c-deposit', 'class', 'Zaplatit zálohu 30 %', U.addDays(base, 7));
       if (d) {
@@ -155,10 +155,66 @@
   };
 
   // ---------------- zkušební data ----------------
+
+  // ---------- nabídka, smlouva, platební údaje ----------
+  // Český účet (předčíslí-číslo/banka) nebo rovnou IBAN -> IBAN. Když to nedává smysl, vrací prázdný text.
+  P.iban = function (acc) {
+    var a = String(acc || '').replace(/\s+/g, '').toUpperCase();
+    function mod97(str) { var r = 0; for (var i = 0; i < str.length; i++) r = (r * 10 + (str.charCodeAt(i) - 48)) % 97; return r; }
+    if (/^CZ\d{22}$/.test(a)) return mod97(a.slice(4) + '1235' + a.slice(2, 4)) === 1 ? a : '';
+    var m = /^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/.exec(a); if (!m) return '';
+    var bban = m[3] + ('000000' + (m[1] || '')).slice(-6) + ('0000000000' + m[2]).slice(-10);
+    var chk = 98 - mod97(bban + '123500');
+    return 'CZ' + (chk < 10 ? '0' : '') + chk + bban;
+  };
+  // Variabilní symbol zakázky: osm číslic odvozených z jejího čísla, pořád stejných.
+  P.vs = function (ev) { var s = String(ev.code || ev.id || ''), h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) % 90000000; return String(10000000 + h); };
+  // Text pro QR platbu (český standard SPD), který přečte každá bankovní aplikace.
+  P.spd = function (iban, amount, vs, msg) {
+    var m = String(msg || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 .,\/-]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 60);
+    return 'SPD*1.0*ACC:' + iban + '*AM:' + Number(amount || 0).toFixed(2) + '*CC:CZK*X-VS:' + vs + (m ? '*MSG:' + m : '');
+  };
+  // Návrh smlouvy. Skládá se z nabídky a údajů v Nastavení; před ostrým použitím ho má vidět právník.
+  P.contract = function (ev, priv, settings, offer) {
+    var is = (settings && settings.issuer) || {}, c = (priv && priv.contact) || {}, dd = (settings && settings.delivery_days) || 14;
+    var L = [];
+    L.push('SMLOUVA O FOTOGRAFICKÝCH A KAMERAMANSKÝCH SLUŽBÁCH NA MATURITNÍM PLESE');
+    L.push('Číslo zakázky: ' + (ev.code || '') + ' · variabilní symbol ' + P.vs(ev));
+    L.push('');
+    L.push('1. Smluvní strany');
+    L.push('Dodavatel: ' + (is.name || 'pop!tchy') + (is.ico ? ', IČO ' + is.ico : '') + (is.address ? ', ' + is.address : '') + '. Dodavatel není plátce DPH.');
+    L.push('Objednatel: třída ' + ev.title + (ev.school ? ', ' + ev.school : '') + ', kterou zastupuje ' + (c.name || 'zástupce plesového výboru') + (c.mail ? ', ' + c.mail : '') + (c.phone ? ', ' + c.phone : '') + '.');
+    L.push('');
+    L.push('2. Co dodáme');
+    (offer.lines || []).forEach(function (l) { L.push('- ' + l.label + ': ' + U.kc(l.sum)); });
+    L.push('Na ples přijedou dva fotografové a dva kameramani.');
+    L.push('');
+    L.push('3. Kdy a kde');
+    L.push('Ples se koná ' + U.date(ev.date, true) + (ev.venue ? ', místo: ' + ev.venue : '') + '. Počítáme s ' + (offer.students || ev.students || 0) + ' maturanty.');
+    L.push('');
+    L.push('4. Cena a platby');
+    L.push('Celková cena je ' + U.kc(offer.total) + '. Záloha ' + U.kc(offer.deposit) + ' je splatná do 7 dnů od podpisu, doplatek ' + U.kc(offer.rest) + ' do 14 dnů po plese. Platí se převodem na účet dodavatele' + (is.account ? ' ' + is.account : '') + ' s variabilním symbolem ' + P.vs(ev) + '.');
+    L.push('Když se konečný počet maturantů změní o víc než 10 %, cena se přepočítá podle ceníku z nabídky.');
+    L.push('');
+    L.push('5. Dodání');
+    L.push('Fotky a video předáme online v portálu do ' + dd + ' dnů od plesu. Objednatel dodá podklady (program, písničku na nástup, přání na záběry) nejpozději 30 dnů před plesem.');
+    L.push('');
+    L.push('6. Zrušení');
+    L.push('Zrušení víc než 60 dnů před plesem: záloha se vrací celá. Zrušení 60 až 14 dnů před plesem: záloha propadá. Zrušení méně než 14 dnů před plesem: objednatel hradí 50 % ceny. Když ples zruší škola nebo úřad, najdeme náhradní termín bez poplatku.');
+    L.push('Když dodavatel nemůže přijet z vážných důvodů, zajistí rovnocennou náhradu, nebo vrátí vše zaplacené.');
+    L.push('');
+    L.push('7. Záznamy a osobní údaje');
+    L.push('Fotky a video slouží třídě pro soukromé užití. Ukázky použije dodavatel pro vlastní prezentaci jen se souhlasem třídy, který jde kdykoli odvolat. Osobní údaje zpracovává dodavatel jen kvůli plnění této smlouvy.');
+    L.push('');
+    L.push('8. Závěr');
+    L.push('Smlouva se uzavírá elektronicky v portálu pop!tchy. Podpisem zástupce třídy potvrzuje, že je zletilý a že jedná za třídu. K podpisu se ukládá jméno, čas a otisk tohoto textu.');
+    return L.join('\n');
+  };
+
   window.PSEED = function () {
     var now = new Date().toISOString(), t = U.today();
     function u(id, email) { return { id: id, email: email }; }
-    var users = { admin: u('admin', 'filip@ukazka.popitchy'), patrik: u('patrik', 'patrik@ukazka.popitchy'), tomas: u('tomas', 'tomas@ukazka.popitchy'), klara: u('klara', 'klara@ukazka.popitchy'), dj: u('dj', 'dj@ukazka.popitchy'), anna: u('anna', 'anna@ukazka.popitchy'), jakub: u('jakub', 'jakub@ukazka.popitchy') };
+    var users = { admin: u('admin', 'filip@ukazka.popitchy'), patrik: u('patrik', 'patrik@ukazka.popitchy'), tomas: u('tomas', 'tomas@ukazka.popitchy'), klara: u('klara', 'klara@ukazka.popitchy'), eva: u('eva', 'eva@ukazka.popitchy'), dj: u('dj', 'dj@ukazka.popitchy'), anna: u('anna', 'anna@ukazka.popitchy'), jakub: u('jakub', 'jakub@ukazka.popitchy') };
     function prof(id, name, role, skill) { return { id: id, email: users[id].email, name: name, phone: '', role: role, skill: skill || '', active: true, created_at: now }; }
     function ev(id, title, school, venue, days, students, guests, stage, det) { return { id: id, code: 'P-UKAZ-' + id.toUpperCase().slice(0, 4), title: title, school: school, venue: venue, date: days == null ? null : U.addDays(t, days), guests: guests, students: students, stage: stage, hold_until: stage === 'inquiry' || stage === 'offer' ? U.addDays(t, 5) : null, details: det || { sluzby: { base: 'both', addons: [], partners: [] } }, created_at: now, updated_at: now, deleted_at: null }; }
     var events = [
@@ -173,11 +229,11 @@
     var db = {
       v: 1, me: null, users: users,
       profiles: [prof('admin', 'Filip Růžička', 'admin', 'Hlavní kameraman'), prof('patrik', 'Patrik', 'crew', 'Fotograf'), prof('tomas', 'Tomáš', 'crew', 'Kameraman'), prof('klara', 'Klára', 'crew', 'Fotografka'), prof('dj', 'DJ Marek', 'partner', 'DJ, zvuk a světla'), prof('anna', 'Anna', 'none'), prof('jakub', 'Jakub', 'none')],
-      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14 }],
+      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14, issuer: { name: 'pop!tchy (ukázka)', ico: '00000000', address: 'Brno', account: '2000145399/0800', mail: 'produkce@ukazka.popitchy', phone: '' } }],
       events: events,
       event_private: [priv('e1', 'Anna Nováková'), priv('e2', 'Petr Svoboda'), priv('e3', 'Eva Malá'), priv('e4', 'Tereza Dvořáková'), priv('e5', 'Jan Černý')],
       members: [
-        m('e1', 'anna', 'committee', 'Anna'), m('e1', 'jakub', 'student', 'Jakub'),
+        m('e1', 'anna', 'committee', 'Anna'), m('e3', 'eva', 'committee', 'Eva Malá'), m('e1', 'jakub', 'student', 'Jakub'),
         m('e1', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e1', 'tomas', 'crew', 'Tomáš', 'Druhá kamera', 'offered', 6000), m('e1', 'dj', 'partner', 'DJ Marek', 'DJ, zvuk a světla', 'offered', 0),
         m('e5', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e5', 'klara', 'crew', 'Klára', 'Druhý fotograf', 'accepted', 5000)
       ],
@@ -189,6 +245,11 @@
       deliveries: [], payments: [], blocks: [], audit: [],
       todos: [['Zavolat do KD Semilasso kvůli příjezdu', 'task', 2, 0, 1], ['Koupit náhradní baterie do blesků', 'task', 1, 1, 3], ['Poslat Patrikovi ukázku barev fotek', 'remind', 1, 2, null], ['Nápad: fotostěna s neonem pop!tchy', 'idea', 0, 3, null], ['Zálohovat disky po víkendu', 'task', 1, 4, 6]].map(function (r) { return { id: U.uid(), user_id: 'admin', title: r[0], note: '', kind: r[1], prio: r[2], done: false, due: r[4] === null ? null : U.addDays(t, r[4]), sort: r[3], created_at: now, deleted_at: null }; })
     };
+    db.profiles.push(prof('eva', 'Eva Malá', 'none'));
+    // ukázkové nabídky a smlouvy: 4.A čeká na odpověď třídy, potvrzené plesy mají podepsáno
+    db.event_private.forEach(function (p) { var e = events.filter(function (y) { return y.id === p.event_id; })[0]; p.deal = {}; if (e.stage === 'inquiry') return; var pr = P.price(e.students, e.details), o = { sent_at: now, valid_until: e.hold_until || U.addDays(t, 7), lines: pr.lines.map(function (l) { return { label: l.label, sum: l.sum }; }), total: pr.total, deposit: pr.deposit, rest: pr.rest, students: e.students, note: '' };
+      p.deal = { offer: o, contract: { text: P.contract(e, p, db.settings[0], o), made_at: now } };
+      if (P.FIRM.indexOf(e.stage) >= 0) { o.reply = 'accepted'; o.reply_at = now; o.reply_by = p.contact.name; p.deal.contract.signed_at = now; p.deal.contract.signed_by = p.contact.name; p.deal.contract.signed_hash = 'ukázka'; } });
     // ukázková historie, ať je na přehledu vidět dlaždice Poslední změny
     db.audit = [['payments', 'UPDATE', { label: 'Záloha 30 % · 4.B' }, 2], ['events', 'UPDATE', { title: '4.B', stage: 'deposit' }, 3], ['messages', 'INSERT', { body: 'Sraz na místě v 17:30, nástup je ve 20:15.' }, 5], ['members', 'INSERT', { name: 'Tomáš, fotograf' }, 26], ['tasks', 'UPDATE', { title: 'Vytvořit kódy třídy a poslat je výboru' }, 30], ['events', 'INSERT', { title: '4.C' }, 49]].map(function (r, i) { return { id: 6 - i, at: new Date(Date.now() - r[3] * 3600000).toISOString(), actor: 'admin', tbl: r[0], row_id: '', op: r[1], old: null, new: r[2] }; });
     // automatické úkoly, platby a výstupy podle fáze (stejná logika jako v ostrém režimu)

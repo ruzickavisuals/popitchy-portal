@@ -100,8 +100,8 @@
     st.role = r === 'admin' || r === 'crew' || r === 'partner' ? r : st.members.some(function (m) { return m.user_id === st.me.id && (m.kind === 'committee' || m.kind === 'student'); }) ? 'class' : 'none';
     // Produkce: nové poptávky z webu dostanou své úkoly hned při načtení (opakování nic nezdvojí).
     if (st.role === 'admin') {
-      var fresh = st.events.filter(function (e) { return e.stage !== 'lost' && !st.tasks.some(function (t) { return t.event_id === e.id; }); });
-      if (fresh.length) { for (var i = 0; i < fresh.length; i++) await C.sync(fresh[i], st.priv[fresh[i].id], st.settings); st.tasks = await S.select('tasks', { order: 'sort.asc' }); }
+      var fresh = st.events.filter(function (e) { return e.stage !== 'lost' && (!st.tasks.some(function (t) { return t.event_id === e.id; }) || (e.stage === 'signed' && !st.tasks.some(function (t) { return t.event_id === e.id && t.auto_key === 'a-crew'; }))); });
+      if (fresh.length) { for (var i = 0; i < fresh.length; i++) { await C.sync(fresh[i], st.priv[fresh[i].id], st.settings); await C.settle(fresh[i], await S.select('tasks', { eq: { event_id: fresh[i].id } }), 'automaticky'); } st.tasks = await S.select('tasks', { order: 'sort.asc' }); st.payments = await S.select('payments', {}); }
     }
     st.loaded = true;
   }
@@ -280,6 +280,7 @@
     toCheck.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['l', 'box', 'Zkontrolovat a zveřejnit', d.title + ' · ' + e.title, e.id + '/vystupy']); });
     lateDel.forEach(function (d) { var e = ev(d.event_id); if (e) alerts.push(['p', 'warn', 'Výstup po termínu', d.title + ' · ' + e.title, e.id + '/vystupy']); });
     over.forEach(function (x) { var e = ev(x.event_id); if (e) alerts.push(['p', 'coin', 'Nezaplaceno ' + U.kc(x.amount), x.label + ' · ' + e.title, e.id + '/platby']); });
+    st.events.forEach(function (e) { var o = dealOf(e).offer; if (e.stage !== 'offer' || !o) return; if (o.reply === 'rejected') alerts.push(['p', 'warn', 'Třída chce úpravu nabídky', e.title + (o.reply_note ? ' · ' + o.reply_note.slice(0, 40) : ''), e.id + '/nabidka']); else if (o.reply === 'accepted') alerts.push(['ok', 'check', 'Nabídka schválena, čeká podpis', e.title, e.id + '/nabidka']); });
     var burning = hot.length + alerts.filter(function (a) { return a[0] === 'p'; }).length;
     var nextBall = firm.filter(function (e) { return e.date && e.date >= t; })[0], hr = new Date().getHours();
     var hello = hr < 10 ? 'Dobré ráno' : hr < 18 ? 'Ahoj' : 'Dobrý večer';
@@ -416,6 +417,7 @@
 
   function tabsFor(id) {
     var k = kind(id), t = [['prehled', 'Přehled', 'home'], ['zadani', 'Zadání', 'edit'], ['ukoly', 'Úkoly', 'list']];
+    if (k === 'admin' || k === 'committee') t.splice(1, 0, ['nabidka', 'Nabídka a smlouva', 'edit']);
     if (k === 'admin') t.push(['lide', 'Lidé', 'users']);
     if (k !== 'student') t.push(['zpravy', 'Zprávy', 'chat']);
     t.push(['vystupy', 'Výstupy', 'box']);
@@ -426,7 +428,7 @@
     var e = ev(id); if (!e) return '<div class="card">Zakázka se nenašla nebo k ní nemáš přístup.</div>';
     var tabs = tabsFor(id); if (!tabs.some(function (t) { return t[0] === tab; })) tab = 'prehled';
     var base = st.role === 'class' ? 'prehled/' + e.id : 'z/' + e.id;
-    var body = { prehled: tabOverview, zadani: tabBrief, ukoly: tabTasks, lide: tabPeople, zpravy: tabChat, vystupy: tabDeliveries, platby: tabPayments }[tab](e);
+    var body = { prehled: tabOverview, nabidka: tabDeal, zadani: tabBrief, ukoly: tabTasks, lide: tabPeople, zpravy: tabChat, vystupy: tabDeliveries, platby: tabPayments }[tab](e);
     return '<div class="head">' + '<div class="grow"><div class="row"><span class="stage big c-' + stageC(e.stage) + '">' + esc(C.stage(e.stage).label) + '</span>' + (st.role === 'admin' ? dateNote(e) : '') + '</div><h1>' + esc(e.title) + '</h1><div class="mute">' + esc(e.school || '') + ' · ' + esc(U.date(e.date, true)) + '</div></div></div>' +
       '<nav class="tabs" aria-label="Části zakázky">' + tabs.map(function (t) { return '<a class="' + (t[0] === tab ? 'on' : '') + '" href="#/' + base + '/' + t[0] + '">' + icon(t[2], 16) + t[1] + '</a>'; }).join('') + '</nav>' + body;
   }
@@ -443,6 +445,9 @@
     } else if (k === 'admin') html += '<button class="btn sm" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="inquiry">Obnovit jako poptávku</button>';
     html += '</div>';
     if ((k === 'admin' || k === 'committee') && e.stage !== 'lost') { var hh = health(e); html += '<div class="card healthc">' + ct('bolt', 'Zdraví zakázky', hc(hh.tot)) + '<div class="rings">' + [['Celkem', hh.tot, Math.round(hh.tot * 100) + ' %'], ['Štáb', hh.cp, hh.crew + ' ze 4'], ['Zadání', hh.bp, Math.round(hh.bp * 100) + ' %'], ['Platby', hh.pp, Math.round(hh.pp * 100) + ' %'], ['Úkoly', hh.tp, Math.round(hh.tp * 100) + ' %']].map(function (x, ix) { return '<div class="' + (ix ? '' : 'main') + '">' + ring(x[1], hc(x[1]), x[2], '') + '<span class="small">' + x[0] + '</span></div>'; }).join('') + '</div></div>'; }
+    var dl0 = dealOf(e), o0 = dl0.offer;
+    if (k === 'committee' && e.stage === 'offer' && o0 && o0.sent_at) html += '<a class="card nexttile dealcta" href="#/prehled/' + esc(e.id) + '/nabidka"><span class="small">Čeká na vás</span><b class="etitle">' + (o0.reply === 'accepted' ? 'Smlouva k podpisu' : 'Nabídka ke schválení') + '</b><span class="small">' + (o0.reply === 'accepted' ? 'Podpisem se termín stane závazným.' : 'Celkem ' + esc(U.kc(o0.total)) + ' · platí do ' + esc(U.date(o0.valid_until, true))) + '</span></a>';
+    if (k === 'admin' && e.stage === 'offer' && o0 && o0.reply) html += '<a class="card stack hint c-' + (o0.reply === 'accepted' ? 'ok' : 'p') + '" href="#/z/' + esc(e.id) + '/nabidka">' + ct(o0.reply === 'accepted' ? 'check' : 'warn', o0.reply === 'accepted' ? 'Třída schválila nabídku, čeká se na podpis' : 'Třída chce úpravu nabídky', o0.reply === 'accepted' ? 'ok' : 'p') + (o0.reply_note ? '<p class="small">' + esc(o0.reply_note) + '</p>' : '') + '</a>';
     var m = myMember(e.id);
     if (m && (m.kind === 'crew' || m.kind === 'partner')) html += '<div class="card"><div class="row between">' + ct(m.kind === 'crew' ? 'cam' : 'star', 'Tvoje role: ' + (m.job || KIND[m.kind]), m.kind === 'crew' ? 'v' : 'w') + '' + tag({ offered: 'Čeká na odpověď', accepted: 'Potvrzeno', active: 'Potvrzeno', declined: 'Odmítnuto' }[m.status], m.status === 'offered' ? 'w' : 'ok') + '</div>' + (m.fee ? '<div>Odměna: <b>' + esc(U.kc(m.fee)) + '</b></div>' : '') + (m.status === 'offered' ? '<div class="row"><button class="btn primary sm" type="button" data-act="answer" data-id="' + esc(m.id) + '" data-v="accepted">Jedu</button><button class="btn sm" type="button" data-act="answer" data-id="' + esc(m.id) + '" data-v="declined">Nemůžu</button></div>' : '') + '</div>';
     if (e.date && e.date >= U.today() && k !== 'admin') html += '<div class="card count"><span class="ic c-l">' + icon('clock', 18) + '</span><b class="big">' + U.daysTo(e.date) + '</b><span>dní do plesu</span></div>';
@@ -522,13 +527,63 @@
       return h + '</div>';
     }).join('') + '</div>';
   }
+  // ---------- nabídka a smlouva ----------
+  function dealOf(e) { var p = st.priv[e.id]; return (p && p.deal) || {}; }
+  function offerLines(o) {
+    return (o.lines || []).map(function (l) { return '<div class="line"><span>' + esc(l.label) + '</span><b>' + esc(U.kc(l.sum)) + '</b></div>'; }).join('') + '<div class="line total"><span>Celkem</span><b>' + esc(U.kc(o.total)) + '</b></div><div class="small mute">Záloha ' + esc(U.kc(o.deposit)) + ' do 7 dnů od podpisu, doplatek ' + esc(U.kc(o.rest)) + ' do 14 dnů po plese. Nejsme plátci DPH.</div>';
+  }
+  function tabDeal(e) {
+    var k = kind(e.id), p = st.priv[e.id]; if (!p) return '<div class="card soft">Nabídku a smlouvu vidí jen produkce a plesový výbor.</div>';
+    var d = p.deal || {}, o = d.offer, c = d.contract || {}, base = st.role === 'class' ? 'prehled/' + e.id : 'z/' + e.id, html = '';
+    var paper = !c.signed_at && C.FIRM.indexOf(e.stage) >= 0, step = c.signed_at || paper ? 3 : o && o.reply === 'accepted' ? 2 : o && o.sent_at ? 1 : 0;
+    html += '<div class="card dealsteps">' + [['Nabídka odeslána', 'mail'], ['Třída schválila', 'check'], ['Smlouva podepsána', 'edit']].map(function (x, i) { return '<div class="' + (i < step ? 'done c-ok' : i === step ? 'now c-w' : 'c-n') + '"><span class="ic">' + icon(i < step ? 'check' : x[1], 16) + '</span><b>' + x[0] + '</b></div>'; }).join('') + '</div>';
+    if (k === 'admin') {
+      var open = (e.stage === 'inquiry' || e.stage === 'offer') && !(o && o.reply === 'accepted'), price = C.price(e.students, e.details);
+      if (o && o.sent_at) html += '<div class="card stack">' + '<div class="row between">' + ct('mail', 'Odeslaná nabídka', o.reply === 'accepted' ? 'ok' : o.reply === 'rejected' ? 'p' : 'w') + tag(o.reply === 'accepted' ? 'Schváleno' : o.reply === 'rejected' ? 'Třída chce úpravu' : 'Čeká na odpověď', o.reply === 'accepted' ? 'ok' : o.reply === 'rejected' ? 'p' : 'w') + '</div><div class="small mute">Odesláno ' + esc(U.time(o.sent_at)) + (o.reply ? '' : ' · platí do ' + esc(U.date(o.valid_until, true))) + (o.reply_at ? ' · odpověděl(a) ' + esc(o.reply_by || 'výbor') + ' ' + esc(U.time(o.reply_at)) : '') + '</div>' + (o.reply === 'rejected' && o.reply_note ? '<p class="note">' + esc(o.reply_note) + '</p>' : '') + offerLines(o) + (o.note ? '<p class="note">' + esc(o.note) + '</p>' : '') + '</div>';
+      if (open) html += '<form class="card stack" data-form="offerSend" data-id="' + esc(e.id) + '">' + ct('edit', o && o.sent_at ? 'Upravit a poslat znovu' : 'Připravit nabídku', 'l') + '<p class="small mute">Cena se počítá sama ze zadání služeb a počtu maturantů. Když ji chceš změnit, uprav služby v záložce Zadání nebo počet v Přehledu.</p>' + price.lines.map(function (l) { return '<div class="line"><span>' + esc(l.label) + '</span><b>' + esc(U.kc(l.sum)) + '</b></div>'; }).join('') + '<div class="line total"><span>Celkem</span><b>' + esc(U.kc(price.total)) + '</b></div>' + field('Vzkaz pro třídu (nepovinné)', '<textarea class="in" name="note" rows="3" maxlength="1500" placeholder="Třeba: termín vám držíme týden, ozvěte se, kdyby cokoli.">' + esc(o && o.note || '') + '</textarea>') + '<div class="row"><button class="btn primary" type="submit">' + icon('mail', 16) + (o && o.sent_at ? 'Poslat novou verzi' : 'Odeslat nabídku třídě') + '</button><span class="small mute">Platnost ' + esc(String(st.settings.hold_days)) + ' dní, po tu dobu držíme termín.</span></div></form>';
+      if (o && o.sent_at && !st.members.some(function (m) { return m.event_id === e.id && m.kind === 'committee'; })) html += '<div class="card stack hint c-w">' + ct('key', 'Výbor ještě nemá přístup', 'w') + '<p class="small">Aby třída nabídku viděla a mohla ji schválit, vytvoř kódy a pošli výboru ten jeho.</p><div><a class="btn sm" href="#/z/' + esc(e.id) + '/lide">' + icon('key', 16) + 'Vytvořit kódy třídy</a></div></div>';
+      if (c.text) html += '<div class="card stack">' + '<div class="row between">' + ct('edit', 'Smlouva', c.signed_at || paper ? 'ok' : 'w') + tag(c.signed_at ? 'Podepsáno online' : paper ? 'Podepsáno mimo portál' : 'Čeká na podpis', c.signed_at || paper ? 'ok' : 'w') + '</div>' + (c.signed_at ? '<div class="small mute">Podepsal(a) ' + esc(c.signed_by || '') + ' · ' + esc(U.time(c.signed_at)) + (c.signed_hash ? ' · otisk ' + esc(String(c.signed_hash).slice(0, 12)) : '') + '</div>' : '') + '<pre class="contract" tabindex="0">' + esc(c.text) + '</pre>' + (!c.signed_at && e.stage === 'offer' ? '<div class="row"><button class="btn sm" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="signed">Podepsáno na papíře</button><span class="small mute">Použij, když smlouvu podepíšete osobně.</span></div>' : '') + '</div>';
+      if (!st.settings.issuer || !st.settings.issuer.name) html += '<div class="card stack hint c-p">' + ct('warn', 'Chybí údaje dodavatele', 'p') + '<p class="small">Do smlouvy a k platbám se propisuje název, IČO a číslo účtu. Doplň je jednou v Nastavení.</p><div><a class="btn sm" href="#/profil/provoz">Otevřít Nastavení</a></div></div>';
+      return html;
+    }
+    // plesový výbor
+    if (!o || !o.sent_at) return html + '<div class="card soft">Nabídku pro vás připravujeme. Ozveme se do 24 hodin.</div>';
+    if (o.reply !== 'accepted') {
+      html += '<div class="card stack offerc">' + '<div class="row between">' + ct('coin', 'Nabídka pro třídu ' + e.title, 'l') + tag('Platí do ' + U.date(o.valid_until, true), 'w') + '</div>' + (o.note ? '<p class="note">' + esc(o.note) + '</p>' : '') + offerLines(o) + '</div>';
+      if (e.stage !== 'offer') return html;
+      if (o.reply === 'rejected') html += '<div class="card stack hint c-w">' + ct('clock', 'Připomínka odeslána', 'w') + '<p class="small">Napsali jste nám: „' + esc(o.reply_note || '') + '“. Nabídku upravíme a pošleme novou verzi. Kdyby šlo o omyl, můžete ji schválit i tak.</p></div>';
+      html += '<div class="card stack">' + ct('check', 'Vaše rozhodnutí', 'ok') + '<div class="row"><button class="btn primary shout" type="button" data-act="offerReply" data-id="' + esc(e.id) + '">' + icon('check', 16) + 'Schvaluji nabídku</button></div><form class="stack" data-form="offerReject" data-id="' + esc(e.id) + '">' + field('Něco nesedí? Napište co.', '<textarea class="in" name="note" rows="2" maxlength="1000" required placeholder="Třeba: chceme jen fotky, nebo jiný počet maturantů."></textarea>') + '<div><button class="btn sm" type="submit">Poslat připomínku</button></div></form></div>';
+      return html;
+    }
+    if (!c.signed_at && !paper) {
+      html += '<div class="card stack">' + '<div class="row between">' + ct('edit', 'Smlouva k podpisu', 'w') + tag('Nabídka schválena', 'ok') + '</div><p class="small mute">Přečtěte si ji v klidu. Podpisem se termín stává závazným a založí se platba zálohy.</p><pre class="contract" tabindex="0">' + esc(c.text || '') + '</pre></div>' +
+        '<form class="card stack" data-form="contractSign" data-id="' + esc(e.id) + '">' + ct('check', 'Podepsat', 'ok') + field('Celé jméno a příjmení', input('name', '', 'text', 'minlength="5" maxlength="120" required autocomplete="name"')) + '<label class="chk"><input type="checkbox" name="adult" value="1" required><span>Je mi 18 let a jednám za třídu ' + esc(e.title) + '.</span></label><label class="chk"><input type="checkbox" name="agree" value="1" required><span>Smlouvu jsem četl(a) a souhlasím s ní.</span></label><div><button class="btn primary shout" type="submit">' + icon('edit', 16) + 'Podepsat smlouvu</button></div></form>';
+      return html;
+    }
+    return html + '<div class="card stack hero is-ok"><div class="glow" aria-hidden="true"></div>' + ct('check', 'Smlouva je podepsaná', 'ok') + '<p>' + (c.signed_at ? 'Podepsal(a) ' + esc(c.signed_by || '') + ' · ' + esc(U.time(c.signed_at)) + '.' : 'Podepsáno mimo portál.') + ' Termín je váš. Teď zbývá zaplatit zálohu.</p><div><a class="btn primary" href="#/' + base + '/platby">' + icon('coin', 16) + 'Zaplatit zálohu</a></div></div>' + (c.text ? '<div class="card stack">' + ct('edit', 'Znění smlouvy', 'n') + '<pre class="contract" tabindex="0">' + esc(c.text) + '</pre></div>' : '') + '<div class="card stack">' + ct('coin', 'Schválená nabídka', 'ok') + offerLines(o) + '</div>';
+  }
+  // ---------- QR platba ----------
+  var qrOpen = null;
+  function qrSvg(text) {
+    if (!window.qrcode) return ''; var q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), path = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) path += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg class="qr" viewBox="-3 -3 ' + (n + 6) + ' ' + (n + 6) + '" role="img" aria-label="QR kód pro platbu"><rect x="-3" y="-3" width="' + (n + 6) + '" height="' + (n + 6) + '" fill="#fff"/><path d="' + path + '" fill="#0C0A1A"/></svg>';
+  }
+  function payBox(e, p) {
+    var is = st.settings.issuer || {}, iban = C.iban(is.account);
+    if (!iban) return '<div class="paybox soft small">' + (st.role === 'admin' ? 'Doplň číslo účtu v <a href="#/profil/provoz">Nastavení → Provoz</a>. Pak se tu ukáže QR platba.' : 'Platební údaje doplníme a dáme vědět.') + '</div>';
+    var vs = C.vs(e), msg = 'poptchy ' + e.title + ' ' + p.label;
+    function row(l, v) { return '<div><dt>' + l + '</dt><dd class="sel">' + esc(v) + '<button class="iconbtn" type="button" data-act="copy" data-v="' + esc(v) + '" aria-label="Zkopírovat: ' + l + '">' + icon('list', 14) + '</button></dd></div>'; }
+    return '<div class="paybox"><div class="qrw">' + qrSvg(C.spd(iban, p.amount, vs, msg)) + '<span class="small">QR platba</span></div><div class="grow stack"><dl class="facts">' + row('Číslo účtu', is.account) + row('Částka', p.amount + ' Kč') + row('Variabilní symbol', vs) + (is.name ? row('Příjemce', is.name) : '') + '</dl><p class="small mute">Naskenuj kód v bankovní aplikaci, všechno se vyplní samo. Platbu potvrdíme, jakmile dorazí na účet.</p></div></div>';
+  }
   function tabPayments(e) {
     var k = kind(e.id), list = st.payments.filter(function (p) { return p.event_id === e.id; });
-    if (!list.length) return '<div class="card soft">Platby se založí samy po podpisu smlouvy.</div>';
+    if (!list.length) return '<div class="card soft">Platby se založí samy po podpisu smlouvy.' + (k === 'admin' || k === 'committee' ? ' <a href="#/' + (st.role === 'class' ? 'prehled/' : 'z/') + esc(e.id) + '/nabidka">Otevřít nabídku a smlouvu</a>' : '') + '</div>';
     var paid = list.filter(function (p) { return p.paid_at; }).reduce(function (t, p) { return t + p.amount; }, 0), total = list.reduce(function (t, p) { return t + p.amount; }, 0);
     return '<div class="card"><div class="row between"><b>Zaplaceno ' + esc(U.kc(paid)) + ' z ' + esc(U.kc(total)) + '</b></div><div class="bar"><i style="width:' + (total ? Math.round(paid / total * 100) : 0) + '%"></i></div></div><div class="stack">' + list.map(function (p) {
       var late = !p.paid_at && p.due && p.due < U.today();
-      return '<div class="card"><div class="row between">' + ct('coin', p.label + ' · ' + U.kc(p.amount), p.paid_at ? 'ok' : late ? 'p' : 'w') + '' + tag(p.paid_at ? 'Zaplaceno ' + U.date(p.paid_at) : late ? 'Po splatnosti' : 'Čeká', p.paid_at ? 'ok' : late ? 'p' : 'w') + '</div><div class="small mute">Splatnost ' + esc(U.date(p.due, true)) + '</div>' + (k === 'admin' ? '<div><button class="btn sm" type="button" data-act="pay" data-id="' + esc(p.id) + '">' + (p.paid_at ? 'Zrušit zaplacení' : 'Označit jako zaplacené') + '</button></div>' : '') + '</div>';
+      return '<div class="card"><div class="row between">' + ct('coin', p.label + ' · ' + U.kc(p.amount), p.paid_at ? 'ok' : late ? 'p' : 'w') + '' + tag(p.paid_at ? 'Zaplaceno ' + U.date(p.paid_at) : late ? 'Po splatnosti' : 'Čeká', p.paid_at ? 'ok' : late ? 'p' : 'w') + '</div><div class="small mute">Splatnost ' + esc(U.date(p.due, true)) + '</div>' + '<div class="row">' + (p.paid_at ? '' : '<button class="btn sm' + (k === 'admin' ? '' : ' primary') + '" type="button" data-act="qr" data-id="' + esc(p.id) + '" aria-expanded="' + (qrOpen === p.id) + '">' + icon('coin', 16) + (qrOpen === p.id ? 'Skrýt QR kód' : 'Zaplatit QR kódem') + '</button>') + (k === 'admin' ? '<button class="btn sm" type="button" data-act="pay" data-id="' + esc(p.id) + '">' + (p.paid_at ? 'Zrušit zaplacení' : 'Označit jako zaplacené') + '</button>' : '') + '</div>' + (qrOpen === p.id && !p.paid_at ? payBox(e, p) : '') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -574,7 +629,9 @@
   }
   function settingsOps() {
     var s = st.settings;
-    return '<form class="card stack" data-form="settings">' + ct('cal', 'Hlídač termínů', 'l') + '<p class="small mute">Podle těchto čísel portál hlídá obsazenost večerů, drží termíny poptávkám a počítá termín dodání.</p><div class="grid2">' + field('Štábů na jeden večer', input('capacity', s.capacity, 'number', 'min="1" max="5" required')) + field('Jak dlouho držíme termín (dní)', input('hold_days', s.hold_days, 'number', 'min="1" max="30" required')) + field('Nejdřív za kolik dní bereme ples', input('lead_days', s.lead_days, 'number', 'min="0" max="120" required')) + field('Dodání výstupů po plese (dní)', input('delivery_days', s.delivery_days, 'number', 'min="1" max="90" required')) + '</div><div><button class="btn primary" type="submit">Uložit</button></div></form>' +
+    var is = s.issuer || {}, ib = C.iban(is.account);
+    return '<form class="card stack" data-form="issuer">' + ct('coin', 'Dodavatel a platby', 'ok') + '<p class="small mute">Tyhle údaje se propisují do smlouvy a do QR plateb. Číslo účtu vidí třída až u platby.</p><div class="grid2">' + field('Název nebo jméno dodavatele', input('name', is.name || '', 'text', 'maxlength="120" required')) + field('IČO', input('ico', is.ico || '', 'text', 'maxlength="12" inputmode="numeric"')) + field('Sídlo', input('address', is.address || '', 'text', 'maxlength="160"')) + field('Číslo účtu', input('account', is.account || '', 'text', 'maxlength="40" placeholder="123456789/0100"'), ib ? 'IBAN: ' + ib : 'Ve tvaru 123456789/0100, nebo IBAN.') + field('E-mail na faktury', input('mail', is.mail || '', 'email', 'maxlength="120"')) + field('Telefon', input('phone', is.phone || '', 'tel', 'maxlength="30"')) + '</div><div><button class="btn primary" type="submit">Uložit</button></div></form>' +
+      '<form class="card stack" data-form="settings">' + ct('cal', 'Hlídač termínů', 'l') + '<p class="small mute">Podle těchto čísel portál hlídá obsazenost večerů, drží termíny poptávkám a počítá termín dodání.</p><div class="grid2">' + field('Štábů na jeden večer', input('capacity', s.capacity, 'number', 'min="1" max="5" required')) + field('Jak dlouho držíme termín (dní)', input('hold_days', s.hold_days, 'number', 'min="1" max="30" required')) + field('Nejdřív za kolik dní bereme ples', input('lead_days', s.lead_days, 'number', 'min="0" max="120" required')) + field('Dodání výstupů po plese (dní)', input('delivery_days', s.delivery_days, 'number', 'min="1" max="90" required')) + '</div><div><button class="btn primary" type="submit">Uložit</button></div></form>' +
       '<div class="card stack">' + ct('users', 'Lidé a pozvánky', 'v') + '<p class="small mute">Koho pustit do portálu a s jakou rolí nastavíš na stránce Lidé.</p><div><a class="btn sm" href="#/lide">' + icon('users', 16) + 'Otevřít Lidi</a></div></div>';
   }
   function settingsData() {
@@ -711,6 +768,9 @@
     listView: function (el) { listView = el.getAttribute('data-id'); render(); },
     search: function () { openCmd(); },
     undo: function () { undo(); },
+    qr: function (el) { var id = el.getAttribute('data-id'); qrOpen = qrOpen === id ? null : id; render(); },
+    copy: function (el) { var v = el.getAttribute('data-v') || ''; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function () { toast('Zkopírováno: ' + v); }, function () { toast('Kopírování se nepovedlo, označ text ručně.', true); }); else toast('Označ text a zkopíruj ho ručně.', true); },
+    offerReply: function (el) { var id = el.getAttribute('data-id'), p = st.priv[id]; if (!p) return; var rc = el.getBoundingClientRect(); run(async function () { p.deal = await S.rpc('offer_reply', { ev: id, p_accept: true, p_note: '' }); render(); boom(rc.left + rc.width / 2, rc.top, true); }, 'Nabídka schválena. Teď smlouva.'); },
     todoFilter: function (el) { todoFilter = el.getAttribute('data-id'); todoEdit = null; render(); },
     todoKind: function (el) { todoKind = el.getAttribute('data-id'); render(); },
     todoPrioNew: function (el) { todoPrio = +el.getAttribute('data-id'); render(); },
@@ -792,6 +852,23 @@
     deliver: function (f) { var d = formData(f); if (d.url && !U.safeUrl(d.url)) { toast('Odkaz musí začínat https://', true); return; } run(async function () { var patch = { url: d.url, note: d.note, submitted_by: st.profile.name || 'štáb' }; if (st.role === 'admin') { var cur = st.deliveries.filter(function (x) { return x.id === f.getAttribute('data-id'); })[0]; if (cur && cur.status === 'waiting' && d.url) patch.status = 'submitted'; } await S.update('deliveries', { id: f.getAttribute('data-id') }, patch); await reload(); }, st.role === 'admin' ? 'Uloženo.' : 'Odevzdáno. Produkce to zkontroluje.'); },
     invite: function (f) { var d = formData(f); run(async function () { await S.insert('invites', { email: d.email.toLowerCase(), role: d.role, name: d.name, skill: d.skill }); st.extra.invites = await S.select('invites', {}); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Pozvánka uložena. Dej mu vědět, ať se přihlásí tímto e-mailem.'); },
     settings: function (f) { var d = formData(f); run(async function () { st.settings = await S.update('settings', { id: 1 }, { capacity: +d.capacity, hold_days: +d.hold_days, lead_days: +d.lead_days, delivery_days: +d.delivery_days }); render(); }, 'Uloženo.'); },
+    offerSend: function (f) {
+      var id = f.getAttribute('data-id'), e = ev(id), p = st.priv[id], d = formData(f); if (!e || !p) return;
+      run(async function () {
+        if (!e.date) throw Object.assign(new Error('Nejdřív doplň termín plesu.'), { friendly: true });
+        if (!e.students) throw Object.assign(new Error('Nejdřív doplň počet maturantů, ať sedí cena.'), { friendly: true });
+        var price = C.price(e.students, e.details), valid = U.addDays(U.today(), st.settings.hold_days);
+        var offer = { sent_at: new Date().toISOString(), valid_until: valid, lines: price.lines.map(function (l) { return { label: l.label, sum: l.sum }; }), total: price.total, deposit: price.deposit, rest: price.rest, students: e.students, note: (d.note || '').slice(0, 1500) };
+        await S.update('event_private', { event_id: id }, { deal: { offer: offer, contract: { text: C.contract(e, p, st.settings, offer), made_at: offer.sent_at } } });
+        if (e.stage === 'inquiry') await advance(e, { stage: 'offer', hold_until: valid }); else await S.update('events', { id: id }, { hold_until: valid });
+        await reload();
+      }, 'Nabídka odeslána. Výbor ji uvidí v portálu.');
+    },
+    offerReject: function (f) { var id = f.getAttribute('data-id'), p = st.priv[id], d = formData(f); if (!p || !d.note) return; run(async function () { p.deal = await S.rpc('offer_reply', { ev: id, p_accept: false, p_note: d.note }); render(); }, 'Připomínka odeslána. Ozveme se s novou verzí.'); },
+    contractSign: function (f) { var id = f.getAttribute('data-id'), d = formData(f); run(async function () { await S.rpc('sign_contract', { ev: id, p_name: d.name }); await reload(); boom(window.innerWidth / 2, 240, true); }, 'Smlouva je podepsaná. Termín je váš.'); },
+    issuer: function (f) { var d = formData(f); run(async function () {
+      if (d.account && !C.iban(d.account)) throw Object.assign(new Error('Číslo účtu nevypadá správně. Zadej ho jako 123456789/0100 nebo jako IBAN.'), { friendly: true });
+      st.settings = await S.update('settings', { id: 1 }, { issuer: { name: d.name, ico: d.ico, address: d.address, account: d.account, mail: d.mail, phone: d.phone } }); render(); }, 'Uloženo. Propíše se do nových smluv a plateb.'); },
     todoAdd: function (f) { var title = formData(f).title; if (!title) return; run(async function () { var min = st.todos.reduce(function (m, t) { return Math.min(m, t.sort); }, 0); var n = await S.insert('todos', { title: title, kind: todoKind, prio: todoPrio, sort: min - 1 }); st.todos.unshift(n); render(); var i = document.querySelector('form[data-form="todoAdd"] input'); if (i) i.focus(); }); },
     todoSave: function (f) { var d = formData(f), id = f.getAttribute('data-id'), t = st.todos.filter(function (x) { return x.id === id; })[0]; if (!t || !d.title) return; run(async function () { Object.assign(t, await S.update('todos', { id: id }, { title: d.title, note: d.note || '', due: d.due || null, kind: d.kind || t.kind })); todoEdit = null; render(); }, 'Uloženo.'); },
     profile: function (f) { var d = formData(f); run(async function () { st.profile = await S.update('profiles', { id: st.me.id }, { name: d.name, phone: d.phone, skill: d.skill }); render(); }, 'Uloženo.'); },

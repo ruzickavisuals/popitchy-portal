@@ -181,6 +181,31 @@
       d.event_private.push({ event_id: ev.id, contact: { name: p.name, mail: p.mail, phone: p.phone || '' }, price: p.price || {}, note: p.note || '', source: 'web' });
       log('events', 'INSERT', null, ev); persist(); return ev.code;
     },
+    offer_reply: function (a) {
+      var d = load(), e = d.events.filter(function (x) { return x.id === a.ev; })[0], p = d.event_private.filter(function (x) { return x.event_id === a.ev; })[0], o = p && p.deal && p.deal.offer;
+      if (kindOf(a.ev) !== 'committee') throw fail('Odpovědět může jen plesový výbor.');
+      if (!e || e.stage !== 'offer') throw fail('Na nabídku teď odpovědět nejde.');
+      if (!o || !o.sent_at) throw fail('Nabídka ještě nebyla odeslána.');
+      if (o.reply === 'accepted') throw fail('Nabídka už je schválená.');
+      var old = JSON.parse(JSON.stringify(p)), mm = d.members.filter(function (x) { return x.event_id === a.ev && x.user_id === meDemo().id; })[0];
+      o.reply = a.p_accept ? 'accepted' : 'rejected'; o.reply_at = new Date().toISOString(); o.reply_by = mm ? mm.label : ''; o.reply_note = String(a.p_note || '').slice(0, 1000);
+      log('event_private', 'UPDATE', old, p); persist(); return p.deal;
+    },
+    sign_contract: function (a) {
+      var d = load(), e = d.events.filter(function (x) { return x.id === a.ev; })[0], p = d.event_private.filter(function (x) { return x.event_id === a.ev; })[0], dl = (p && p.deal) || {}, nm = String(a.p_name || '').trim();
+      if (kindOf(a.ev) !== 'committee') throw fail('Podepsat může jen plesový výbor.');
+      if (nm.length < 5 || nm.length > 120) throw fail('Napiš celé jméno a příjmení.');
+      if (!e || e.stage !== 'offer') throw fail('Smlouvu teď podepsat nejde.');
+      if (!dl.offer || dl.offer.reply !== 'accepted') throw fail('Nejdřív schvalte nabídku.');
+      if (!dl.contract || !dl.contract.text || dl.contract.signed_at) throw fail('Smlouva není připravená, nebo už je podepsaná.');
+      var firm = ['signed', 'deposit', 'ready', 'done', 'closed'];
+      if (d.events.filter(function (x) { return x.date === e.date && x.id !== e.id && !x.deleted_at && firm.indexOf(x.stage) >= 0; }).length >= d.settings[0].capacity) throw fail('Termín se mezitím zaplnil. Ozvěte se nám, najdeme řešení.');
+      var old = JSON.parse(JSON.stringify(e));
+      dl.contract.signed_at = new Date().toISOString(); dl.contract.signed_by = nm; dl.contract.signed_uid = meDemo().id; dl.contract.signed_hash = 'ukázka';
+      e.stage = 'signed'; e.hold_until = null; log('events', 'UPDATE', old, e);
+      [['deposit', 'Záloha 30 %', dl.offer.deposit, U.addDays(U.today(), 7)], ['rest', 'Doplatek po plese', dl.offer.rest, U.addDays(e.date, 14)]].forEach(function (r) { if (!d.payments.some(function (x) { return x.event_id === e.id && x.auto_key === r[0]; })) d.payments.push({ id: U.uid(), event_id: e.id, auto_key: r[0], label: r[1], amount: r[2], due: r[3], paid_at: null }); });
+      persist(); return dl;
+    },
     make_codes: function (a) { if (!isAdmin()) throw fail('Jen pro produkci.'); var d = load(), c = { committee: code('V'), student: code('S') }; d.codes = d.codes.filter(function (x) { return x.event_id !== a.ev; }); d.codes.push({ event_id: a.ev, kind: 'committee', code: c.committee }, { event_id: a.ev, kind: 'student', code: c.student }); persist(); return c; },
     join_class: function (a) {
       var d = load(), u = meDemo(), c = d.codes.filter(function (x) { return x.code === String(a.p_code || '').trim().toUpperCase(); })[0];
