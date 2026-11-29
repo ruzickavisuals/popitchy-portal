@@ -49,11 +49,29 @@
   function hc(v) { return v >= .8 ? 'ok' : v >= .4 ? 'w' : 'p'; }
   var toastT = 0;
   function toast(text, bad) { var t = document.getElementById('toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, bad ? 5200 : 2800); }
+  // ---------- krok zpět ----------
+  // Každá úprava existujícího záznamu si pamatuje původní hodnoty. ⌘Z / Ctrl+Z vrátí celou poslední akci.
+  var undoStack = [], batch = null, undoing = false, rawUpdate = S.update;
+  S.update = async function (t, match, patch) {
+    var before = null;
+    if (!undoing && batch) { try { before = (await S.select(t, { eq: match }))[0]; } catch (e) { before = null; } }
+    var r = await rawUpdate.call(S, t, match, patch);
+    if (before && batch) { var old = {}; Object.keys(patch).forEach(function (k) { old[k] = before[k] === undefined ? null : before[k]; }); batch.push({ t: t, match: match, old: old }); }
+    return r;
+  };
+  async function undo() {
+    if (st.busy) return; var step = undoStack.pop();
+    if (!step) { toast('Není co vracet.'); return; }
+    st.busy = true; undoing = true; document.body.classList.add('busy');
+    try { for (var i = step.length - 1; i >= 0; i--) await rawUpdate.call(S, step[i].t, step[i].match, step[i].old); st.extra = {}; await loadAll(); render(); toast('Vráceno o krok zpět.'); }
+    catch (e) { toast(e && e.friendly ? e.message : 'Krok zpět se nepovedl.', true); }
+    finally { st.busy = false; undoing = false; document.body.classList.remove('busy'); }
+  }
   async function run(fn, okText) {
-    if (st.busy) return; st.busy = true; document.body.classList.add('busy');
-    try { await fn(); if (okText) toast(okText); }
+    if (st.busy) return; st.busy = true; document.body.classList.add('busy'); batch = [];
+    try { await fn(); if (batch.length) { undoStack.push(batch); if (undoStack.length > 30) undoStack.shift(); } if (okText) toast(okText + (batch.length ? '  ·  ⌘Z vrátí' : '')); }
     catch (e) { toast(e && e.friendly ? e.message : 'Něco se nepovedlo. Zkus to prosím znovu.', true); if (!(e && e.friendly) && window.console) console.error(e); }
-    finally { st.busy = false; document.body.classList.remove('busy'); }
+    finally { st.busy = false; batch = null; document.body.classList.remove('busy'); }
   }
   function ev(id) { return st.events.filter(function (e) { return e.id === id; })[0]; }
   function myMember(id) { var me = st.me; return st.members.filter(function (m) { return m.event_id === id && me && m.user_id === me.id; })[0]; }
@@ -234,7 +252,7 @@
 
     var h = '<div class="bento">';
     // 1) hlavní karta
-    h += '<div class="card hero ' + (burning ? 'is-hot' : 'is-ok') + ' s8"><div class="glow" aria-hidden="true"></div><div class="grow"><span class="stage big c-' + (burning ? 'p' : 'ok') + '">' + (burning ? 'Vyžaduje pozornost' : 'Všechno pod kontrolou') + '</span><h1>' + hello + ', ' + esc((st.profile.name || '').split(' ')[0] || 'vítej') + '.</h1>' +
+    h += '<div class="card hero ' + (burning ? 'is-hot' : 'is-ok') + ' s8"><div class="glow" aria-hidden="true"></div><i class="spark" style="left:18%;top:22%"></i><i class="spark" style="left:62%;top:14%;animation-delay:-1s"></i><i class="spark" style="left:82%;top:70%;animation-delay:-2s"></i><i class="spark" style="left:40%;top:84%;animation-delay:-.5s"></i><div class="grow"><span class="stage big c-' + (burning ? 'p' : 'ok') + '">' + (burning ? 'Vyžaduje pozornost' : 'Všechno pod kontrolou') + '</span><h1>' + hello + ', ' + esc((st.profile.name || '').split(' ')[0] || 'vítej') + '.</h1>' +
       '<div class="focusnum"><b>' + cnt(burning) + '</b><span>' + (burning === 1 ? 'věc hoří' : burning >= 2 && burning <= 4 ? 'věci hoří' : 'věcí hoří') + '</span></div>' +
       '<div class="row">' + (burning ? '<a class="btn primary" href="#/prehled" data-act="toHot">Řešit to hned' + icon('back', 16) + '</a>' : '') + (nextBall ? '<a class="pillinfo" href="#/z/' + esc(nextBall.id) + '">' + icon('cal', 16) + '<span>Nejbližší ples: <b>' + esc(nextBall.title) + '</b> za ' + U.daysTo(nextBall.date) + ' dní</span></a>' : '') + '</div></div>' +
       ring(allT ? doneAll / allT : 0, burning ? 'p' : 'ok', Math.round(allT ? doneAll / allT * 100 : 0) + ' %', 'úkolů hotovo') + '</div>';
@@ -502,7 +520,7 @@
     var p = st.profile, cls = st.role === 'class';
     return '<div class="head"><h1>Profil</h1></div>' + (cls ? '' : '<form class="card stack" data-form="profile"><div class="grid2">' + field('Jméno', input('name', p.name, 'text', 'maxlength="80" required')) + field('Telefon', input('phone', p.phone, 'tel', 'maxlength="40"')) + field('Co dělám', input('skill', p.skill, 'text', 'maxlength="80"')) + '</div><div><button class="btn primary sm" type="submit">Uložit</button></div></form>') +
       '<div class="card stack">' + ct('home', 'Aplikace na ploše', 'v') + '<p class="small"><b>iPhone:</b> otevři portál v Safari, klepni na Sdílet a zvol „Přidat na plochu“.<br><b>Mac:</b> v Safari nabídka Soubor → „Přidat do Docku“, v Chromu ikona instalace v adresním řádku.</p></div>' +
-      '<div class="card stack"><div class="small mute">Přihlášen: ' + esc(st.me.email || (myMember((st.events[0] || {}).id) || {}).label || 'host') + '</div><div><button class="btn sm" type="button" data-act="logout">' + icon('out', 16) + 'Odhlásit</button></div></div>';
+      '<div class="card stack">' + ct('back', 'Krok zpět', 'w') + '<p class="small">Když něco odklikneš omylem, vrať to zkratkou <b>⌘Z</b> (na Windows Ctrl+Z) nebo tlačítkem. Pamatuje si posledních 30 akcí od otevření aplikace. V textovém poli vrací zkratka překlepy.</p><div><button class="btn sm" type="button" data-act="undo">' + icon('back', 16) + 'Vrátit poslední akci</button></div></div><div class="card stack"><div class="small mute">Verze aplikace ' + esc(window.PVERSION || '?') + ' · Přihlášen: ' + esc(st.me.email || (myMember((st.events[0] || {}).id) || {}).label || 'host') + '</div><div><button class="btn sm" type="button" data-act="logout">' + icon('out', 16) + 'Odhlásit</button></div></div>';
   }
 
   // =====================================================================
@@ -511,7 +529,7 @@
   function shell(inner, page) {
     var nav = NAV[st.role], badge = openTasks(st.role === 'admin' ? 'admin' : st.role === 'class' ? 'class' : st.role).length;
     var links = nav.map(function (n) { var on = page === n[0] || (page === 'z' && n[0] === 'zakazky'); return '<a class="' + (on ? 'on' : '') + '" href="#/' + n[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(n[2], 22) + '<span>' + n[1] + '</span>' + (n[0] === 'prehled' && badge ? '<b class="badge">' + badge + '</b>' : '') + '</a>'; }).join('');
-    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><button class="searchbtn" type="button" data-act="search">' + icon('search', 18) + '<span>Hledat</span><kbd>⌘K</kbd></button><nav aria-label="Hlavní menu">' + links + '</nav><div class="who"><i class="av c-' + (st.role === 'admin' ? 'l' : st.role === 'crew' ? 'v' : st.role === 'partner' ? 'w' : 'p') + '">' + esc(U.ini(st.profile.name || st.me.email || 'Host')) + '</i><div class="grow small"><b>' + esc(st.profile.name || st.me.email || 'Host') + '</b><div class="mute">' + ({ admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role]) + (S.mode === 'demo' ? ' · zkušební režim' : '') + '</div></div></div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '<button type="button" data-act="search">' + icon('search', 22) + '<span>Hledat</span></button></nav></div>';
+    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><button class="searchbtn" type="button" data-act="search">' + icon('search', 18) + '<span>Hledat</span><kbd>⌘K</kbd></button><button class="searchbtn" type="button" data-act="undo">' + icon('back', 18) + '<span>Krok zpět</span><kbd>⌘Z</kbd></button><nav aria-label="Hlavní menu">' + links + '</nav><div class="who"><i class="av c-' + (st.role === 'admin' ? 'l' : st.role === 'crew' ? 'v' : st.role === 'partner' ? 'w' : 'p') + '">' + esc(U.ini(st.profile.name || st.me.email || 'Host')) + '</i><div class="grow small"><b>' + esc(st.profile.name || st.me.email || 'Host') + '</b><div class="mute">' + ({ admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role]) + (S.mode === 'demo' ? ' · zkušební režim' : '') + '</div><div class="ver">verze ' + esc(window.PVERSION || '?') + '</div></div></div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '<button type="button" data-act="search">' + icon('search', 22) + '<span>Hledat</span></button></nav></div>';
   }
   // čísla při příchodu na stránku doběhnou od nuly
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -581,6 +599,7 @@
     filter: function (el) { filter = el.getAttribute('data-id'); render(); },
     listView: function (el) { listView = el.getAttribute('data-id'); render(); },
     search: function () { openCmd(); },
+    undo: function () { undo(); },
     setRole: function (el) { run(async function () { await S.update('profiles', { id: el.getAttribute('data-id') }, { role: el.getAttribute('data-v') }); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Role změněna.'); },
     toHot: function () { var x = document.getElementById('hot'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     calGo: function (el) { calDay = el.getAttribute('data-id'); calM = calDay.slice(0, 7); go('kalendar'); },
@@ -682,6 +701,7 @@
   cmdIn.addEventListener('input', function () { cmdIx = 0; cmdDraw(); });
   cmd.addEventListener('click', function (e) { if (e.target === cmd || e.target.closest('[data-cmd]')) closeCmd(); });
   document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); undo(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cmd.hidden) openCmd(); else closeCmd(); return; }
     if (cmd.hidden) return;
     if (e.key === 'Escape') closeCmd();
