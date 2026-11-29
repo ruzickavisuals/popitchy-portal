@@ -95,5 +95,29 @@
   checkVersion();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(); });
   setInterval(checkVersion, 60000);
-  window.PFX = { offer: offer };
+  // ---------- instalace jako aplikace ----------
+  // Chrome a Edge umí instalaci nabídnout tlačítkem. Safari (iPhone i Mac) to z webu spustit nedovolí, tam ukážeme postup.
+  var deferred = null, standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document), safariMac = !ios && /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; document.body.classList.add('can-install'); });
+  window.addEventListener('appinstalled', function () { deferred = null; document.body.classList.remove('can-install'); document.body.classList.add('is-installed'); });
+  if (standalone) document.body.classList.add('is-installed');
+  function sheet(title, steps) {
+    var old = document.getElementById('howto'); if (old) old.remove();
+    var w = document.createElement('div'); w.id = 'howto';
+    var b = document.createElement('div'); b.className = 'cmdbox howbox';
+    var h = document.createElement('h2'); h.textContent = title; b.appendChild(h);
+    var ol = document.createElement('ol'); steps.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }); b.appendChild(ol);
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'btn primary'; c.textContent = 'Rozumím'; c.addEventListener('click', function () { w.remove(); }); b.appendChild(c);
+    w.appendChild(b); w.addEventListener('click', function (e) { if (e.target === w) w.remove(); }); document.body.appendChild(w);
+  }
+  function install() {
+    if (standalone) { sheet('Už běžíš v nainstalované aplikaci', ['Portál máš otevřený jako aplikaci. Nic dalšího není potřeba.']); return; }
+    if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; document.body.classList.remove('can-install'); }); return; }
+    if (ios) sheet('Instalace na iPhone nebo iPad', ['Otevři tuhle stránku v Safari (ne v Chromu ani v aplikaci Instagram).', 'Klepni dole na ikonu Sdílet (čtvereček se šipkou nahoru).', 'Sjeď v nabídce níž a zvol „Přidat na plochu“.', 'Potvrď „Přidat“. Ikona Popitchy se objeví mezi aplikacemi.']);
+    else if (safariMac) sheet('Instalace na Mac v Safari', ['V horní liště zvol Soubor → „Přidat do Docku“.', 'Potvrď „Přidat“. Popitchy se objeví v Docku a otevírá se ve vlastním okně.']);
+    else sheet('Instalace na počítač', ['V Chromu nebo Edge klikni vpravo v adresním řádku na ikonu instalace (monitor se šipkou).', 'Potvrď „Nainstalovat“. Popitchy se otevře ve vlastním okně a přidá se mezi aplikace.', 'Když ikonu nevidíš: nabídka ⋮ → „Odeslat, uložit a sdílet“ → „Nainstalovat stránku jako aplikaci“.']);
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-install]'); if (b) { e.preventDefault(); install(); } });
+  window.PFX = { offer: offer, install: install };
 })();
