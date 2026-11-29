@@ -99,7 +99,7 @@
     // dvoufázové ověření (kód z aplikace typu Authenticator)
     aal: function () { try { return JSON.parse(atob(session.access.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch (e) { return 'aal1'; } },
     factors: async function () { var u = await api('/auth/v1/user', {}); return (u.factors || []).filter(function (f) { return f.factor_type === 'totp'; }); },
-    mfaEnroll: async function () { var old = await cloud.factors(); for (var i = 0; i < old.length; i++) if (old[i].status !== 'verified') await api('/auth/v1/factors/' + old[i].id, { method: 'DELETE' }); var r = await api('/auth/v1/factors', { method: 'POST', body: { factor_type: 'totp', friendly_name: 'Popitchy ' + Date.now() } }); return { id: r.id, qr: r.totp.qr_code, secret: r.totp.secret }; },
+    mfaEnroll: async function () { var old = await cloud.factors(); for (var i = 0; i < old.length; i++) if (old[i].status !== 'verified') await api('/auth/v1/factors/' + old[i].id, { method: 'DELETE' }); var r = await api('/auth/v1/factors', { method: 'POST', body: { factor_type: 'totp', friendly_name: 'pop!tchy ' + Date.now() } }); return { id: r.id, qr: r.totp.qr_code, secret: r.totp.secret }; },
     mfaVerify: async function (id, code) { var c = await api('/auth/v1/factors/' + id + '/challenge', { method: 'POST', body: {} }); var r = await api('/auth/v1/factors/' + id + '/verify', { method: 'POST', body: { challenge_id: c.id, code: code } }); if (r && r.access_token) keep(r); return true; },
     mfaRemove: function (id) { return api('/auth/v1/factors/' + id, { method: 'DELETE' }); },
     logoutAll: async function () { try { await http('/auth/v1/logout?scope=global', { method: 'POST', body: {} }); } catch (e) { /* odhlásíme aspoň zde */ } saveSession(null); },

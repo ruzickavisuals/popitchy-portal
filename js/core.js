@@ -183,8 +183,8 @@
       ],
       codes: [{ event_id: 'e1', kind: 'committee', code: 'V-UKAZ-KA4B' }, { event_id: 'e1', kind: 'student', code: 'S-UKAZ-KA4B' }],
       tasks: [], messages: [
-        { id: U.uid(), event_id: 'e1', channel: 'class', author: 'admin', author_name: 'Filip (Popitchy)', body: 'Ahoj, vítejte v portálu. Tady spolu vyřešíme všechno kolem plesu.', created_at: now },
-        { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (Popitchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
+        { id: U.uid(), event_id: 'e1', channel: 'class', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Ahoj, vítejte v portálu. Tady spolu vyřešíme všechno kolem plesu.', created_at: now },
+        { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
       ],
       deliveries: [], payments: [], blocks: [], audit: []
     };

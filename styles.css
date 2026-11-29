@@ -334,6 +334,14 @@ a.who{text-decoration:none;color:var(--fg);transition:border-color .18s ease,bac
 .howbox{padding:22px;display:flex;flex-direction:column;gap:14px;max-width:460px} .howbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px} .howbox li::marker{color:var(--lime);font-weight:800}
 .side nav{margin-top:-6px}
 
+/* horní lišta: Zpět a kde jsem */
+.topbar{display:flex;align-items:center;gap:14px;min-width:0}
+.backbtn{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 10px;border-radius:12px;border:1px solid var(--line2);background:rgba(244,242,236,.04);color:var(--fg);font-weight:700;font-size:.88rem;transition:border-color .18s ease,translate .18s ease,background .18s ease}
+.backbtn:hover{border-color:var(--lime);background:rgba(212,255,58,.08);translate:-3px 0} .backbtn svg{transition:translate .2s ease} .backbtn:hover svg{translate:-3px 0}
+.crumbs{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;font-size:.86rem;white-space:nowrap} .crumbs a{color:var(--mute);text-decoration:none} .crumbs a:hover{color:var(--lime)} .crumbs i{font-style:normal;color:var(--line2)} .crumbs b{overflow:hidden;text-overflow:ellipsis}
+a.who.on{border-color:var(--lime);background:linear-gradient(135deg,rgba(212,255,58,.16),rgba(212,255,58,.04))}
+@media (max-width:560px){.crumbs a,.crumbs i{display:none}}
+
 /* kalendář */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal > span{font-size:.72rem;color:var(--mute);text-align:center}

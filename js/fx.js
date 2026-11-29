@@ -114,9 +114,9 @@
   function install() {
     if (standalone) { sheet('Už běžíš v nainstalované aplikaci', ['Portál máš otevřený jako aplikaci. Nic dalšího není potřeba.']); return; }
     if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; document.body.classList.remove('can-install'); }); return; }
-    if (ios) sheet('Instalace na iPhone nebo iPad', ['Otevři tuhle stránku v Safari (ne v Chromu ani v aplikaci Instagram).', 'Klepni dole na ikonu Sdílet (čtvereček se šipkou nahoru).', 'Sjeď v nabídce níž a zvol „Přidat na plochu“.', 'Potvrď „Přidat“. Ikona Popitchy se objeví mezi aplikacemi.']);
-    else if (safariMac) sheet('Instalace na Mac v Safari', ['V horní liště zvol Soubor → „Přidat do Docku“.', 'Potvrď „Přidat“. Popitchy se objeví v Docku a otevírá se ve vlastním okně.']);
-    else sheet('Instalace na počítač', ['V Chromu nebo Edge klikni vpravo v adresním řádku na ikonu instalace (monitor se šipkou).', 'Potvrď „Nainstalovat“. Popitchy se otevře ve vlastním okně a přidá se mezi aplikace.', 'Když ikonu nevidíš: nabídka ⋮ → „Odeslat, uložit a sdílet“ → „Nainstalovat stránku jako aplikaci“.']);
+    if (ios) sheet('Instalace na iPhone nebo iPad', ['Otevři tuhle stránku v Safari (ne v Chromu ani v aplikaci Instagram).', 'Klepni dole na ikonu Sdílet (čtvereček se šipkou nahoru).', 'Sjeď v nabídce níž a zvol „Přidat na plochu“.', 'Potvrď „Přidat“. Ikona pop!tchy se objeví mezi aplikacemi.']);
+    else if (safariMac) sheet('Instalace na Mac v Safari', ['V horní liště zvol Soubor → „Přidat do Docku“.', 'Potvrď „Přidat“. Aplikace pop!tchy se objeví v Docku a otevírá se ve vlastním okně.']);
+    else sheet('Instalace na počítač', ['V Chromu nebo Edge klikni vpravo v adresním řádku na ikonu instalace (monitor se šipkou).', 'Potvrď „Nainstalovat“. Aplikace pop!tchy se otevře ve vlastním okně a přidá se mezi aplikace.', 'Když ikonu nevidíš: nabídka ⋮ → „Odeslat, uložit a sdílet“ → „Nainstalovat stránku jako aplikaci“.']);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-install]'); if (b) { e.preventDefault(); install(); } });
   window.PFX = { offer: offer, install: install };
