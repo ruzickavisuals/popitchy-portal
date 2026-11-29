@@ -13,7 +13,7 @@
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12l5 5L20 7"/>', chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', box: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/>', coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.300 1.800 3 2 3 .8 3 2-1.300 2-3 2c-1.400 0-2.500-.5-3-1.500M12 6v12"/>', edit: '<path d="M12 20h9M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', plus: '<path d="M12 5v14M5 12h14"/>', warn: '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
-    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>', music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', star: '<path d="M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.900z"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', play: '<path d="M7 4l13 8-13 8z"/>'
+    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>', music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', star: '<path d="M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.900z"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', play: '<path d="M7 4l13 8-13 8z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1.500"/><rect x="10" y="4" width="5" height="10" rx="1.500"/><rect x="17" y="4" width="4" height="13" rx="1.500"/>', bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
   };
   function icon(n, s) { return '<svg viewBox="0 0 24 24" width="' + (s || 20) + '" height="' + (s || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>'; }
   // nadpis karty s barevnou ikonou: na první pohled je vidět, co karta je
@@ -21,6 +21,32 @@
   function sh(ic, text) { return '<h2 class="sh">' + icon(ic, 18) + '<span>' + esc(text) + '</span></h2>'; }
   var AUDC = { admin: 'l', class: 'p', crew: 'v', partner: 'w' }, AUDI = { admin: 'cog', class: 'users', crew: 'cam', partner: 'star' };
   function stageC(s) { return s === 'inquiry' ? 'p' : s === 'offer' ? 'w' : s === 'done' ? 'v' : s === 'closed' || s === 'lost' ? 'n' : 'l'; }
+  var calm0 = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // konfety: malá odměna za splněný úkol nebo posun zakázky
+  function boom(x, y, many) {
+    if (calm0) return;
+    var cols = ['#D4FF3A', '#FF4F9A', '#A98BFF', '#7CF2B0', '#FFC857', '#F4F2EC'], n = many ? 34 : 16;
+    for (var i = 0; i < n; i++) {
+      var c = document.createElement('i'); c.className = 'cf'; var a = Math.PI * 2 * i / n + Math.random() * .5, d = (many ? 120 : 60) + Math.random() * (many ? 160 : 70);
+      c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.background = cols[i % cols.length];
+      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', (Math.sin(a) * d - 40) + 'px'); c.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+      if (i % 3 === 0) c.style.borderRadius = '50%';
+      document.body.appendChild(c); (function (el) { setTimeout(function () { el.remove(); }, 1000); })(c);
+    }
+  }
+  function donut(parts) {
+    var total = parts.reduce(function (t, x) { return t + x[0]; }, 0), len = 2 * Math.PI * 34, acc = 0, segs = '';
+    parts.forEach(function (x) { if (!x[0] || !total) return; var l = x[0] / total * len; segs += '<circle class="c-' + x[1] + '" cx="40" cy="40" r="34" fill="none" stroke="var(--c)" stroke-width="10" stroke-dasharray="' + Math.max(0, l - 3).toFixed(1) + ' ' + (len - Math.max(0, l - 3)).toFixed(1) + '" stroke-dashoffset="' + (-acc).toFixed(1) + '" transform="rotate(-90 40 40)"/>'; acc += l; });
+    return '<div class="donut"><svg viewBox="0 0 80 80" width="120" height="120" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--line2)" stroke-width="10"/>' + segs + '</svg><div><b>' + total + '</b><span>zakázek</span></div></div>';
+  }
+  function health(e) {
+    var crew = st.members.filter(function (m) { return m.event_id === e.id && m.kind === 'crew' && (m.status === 'accepted' || m.status === 'active'); }).length;
+    var ep = st.payments.filter(function (x) { return x.event_id === e.id; }), et = st.tasks.filter(function (x) { return x.event_id === e.id; });
+    var tot = ep.reduce(function (a, x) { return a + x.amount; }, 0), pd = ep.filter(function (x) { return x.paid_at; }).reduce(function (a, x) { return a + x.amount; }, 0);
+    var h = { crew: crew, cp: Math.min(1, crew / 4), bp: C.briefPct(e) / 100, pp: tot ? pd / tot : 0, tp: et.length ? et.filter(function (x) { return x.done; }).length / et.length : 0 };
+    h.tot = (h.cp + h.bp + h.pp + h.tp) / 4; return h;
+  }
+  function hc(v) { return v >= .8 ? 'ok' : v >= .4 ? 'w' : 'p'; }
   var toastT = 0;
   function toast(text, bad) { var t = document.getElementById('toast'); t.textContent = text; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(function () { t.className = 'toast'; }, bad ? 5200 : 2800); }
   async function run(fn, okText) {
@@ -172,6 +198,13 @@
     return '<div class="sbar">' + parts.filter(function (x) { return x[0] > 0; }).map(function (x) { return '<i class="c-' + x[1] + '" style="flex:' + (x[0] / total).toFixed(4) + '"></i>'; }).join('') + '</div>';
   }
   function mini(label, pct, c, text) { return '<div class="mini c-' + c + '"><div class="row between"><span>' + esc(label) + '</span><b>' + esc(text) + '</b></div><div class="bar"><i style="width:' + Math.round(Math.max(0, Math.min(1, pct)) * 100) + '%"></i></div></div>'; }
+  function mixCard(live) {
+    var by = { both: 0, foto: 0, video: 0 }, add = {};
+    live.forEach(function (e) { var sl = (e.details || {}).sluzby || {}; by[sl.base || 'both'] = (by[sl.base || 'both'] || 0) + 1; (sl.addons || []).forEach(function (a) { add[a] = (add[a] || 0) + 1; }); });
+    var parts = [[by.both, 'l', 'Foto a video'], [by.foto, 'p', 'Jen fotky'], [by.video, 'v', 'Jen video']], amax = Math.max.apply(null, C.ADDONS.map(function (a) { return add[a[0]] || 0; }).concat([1]));
+    return '<div class="card stack">' + ct('box', 'Co si třídy objednávají', 'l') + '<div class="row mix">' + donut(parts) + '<div class="legend2 colm">' + parts.map(function (x) { return '<span class="c-' + x[1] + '"><i></i>' + x[2] + ' <b>' + x[0] + '</b></span>'; }).join('') + '</div></div>' +
+      '<div class="funnel">' + C.ADDONS.map(function (a, i) { var n = add[a[0]] || 0; return '<div class="c-w"><span>' + esc(a[1].split(' ')[0]) + '</span><div class="fbar"><i style="width:' + (n ? Math.max(8, n / amax * 100) : 0).toFixed(1) + '%;animation-delay:' + i * 80 + 'ms"></i></div><b>' + n + '</b></div>'; }).join('') + '</div></div>';
+  }
   function adminDash() {
     var t = U.today(), live = st.events.filter(function (e) { return e.stage !== 'lost'; });
     var inqs = live.filter(function (e) { return e.stage === 'inquiry'; }), firm = live.filter(function (e) { return C.FIRM.indexOf(e.stage) >= 0; });
@@ -210,7 +243,7 @@
 
     // 3) úkoly podle naléhavosti + 4) hlídač
     h += '<div class="s7 col" id="hot">' + urgentBlock(mine) + '</div>';
-    h += '<div class="s5 col"><section>' + sh('warn', 'Hlídač hlásí') + (alerts.length ? '<div class="feed">' + alerts.map(function (a) { return '<a class="c-' + a[0] + '" href="#/z/' + esc(a[4]) + '"><span class="ic">' + icon(a[1], 16) + '</span><span class="grow"><b>' + esc(a[2]) + '</b><span class="small mute">' + esc(a[3]) + '</span></span>' + icon('back', 16) + '</a>'; }).join('') + '</div>' : '<div class="card soft">Nic nehoří. Všechno běží podle plánu.</div>') + '</section></div>';
+    h += '<div class="s5 col"><section>' + sh('warn', 'Hlídač hlásí') + (alerts.length ? '<div class="feed">' + alerts.map(function (a) { return '<a class="c-' + a[0] + '" href="#/z/' + esc(a[4]) + '"><span class="ic">' + icon(a[1], 16) + '</span><span class="grow"><b>' + esc(a[2]) + '</b><span class="small mute">' + esc(a[3]) + '</span></span>' + icon('back', 16) + '</a>'; }).join('') + '</div>' : '<div class="card soft">Nic nehoří. Všechno běží podle plánu.</div>') + '</section>' + mixCard(live) + '</div>';
 
     // 5) tržby sezóny po měsících
     var months = {}, MN = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
@@ -279,19 +312,28 @@
   // =====================================================================
   // Zakázky
   // =====================================================================
-  var filter = 'all';
+  var filter = 'all', listView = 'board';
+  function miniCard(e) {
+    var h = health(e), n = e.date ? U.daysTo(e.date) : null, m = myMember(e.id);
+    return '<a class="kcard c-' + stageC(e.stage) + '" href="#/z/' + esc(e.id) + '"><div class="row between nowrap"><b class="etitle">' + esc(e.title) + '</b>' + (n !== null && n >= 0 ? '<span class="days' + (n <= 14 ? ' near' : '') + '"><b>' + n + '</b> dní</span>' : '') + '</div><div class="small mute">' + esc(U.date(e.date, true)) + (e.venue ? ' · ' + esc(e.venue) : '') + '</div><div class="bar c-' + hc(h.tot) + '"><i style="width:' + Math.round(h.tot * 100) + '%"></i></div><div class="row between small"><span class="mute">připraveno ' + Math.round(h.tot * 100) + ' %</span>' + (m && m.status === 'offered' ? tag('Odpověz', 'w') : st.role === 'admin' ? '<b>' + esc(U.kc(C.price(e.students, e.details).total)) + '</b>' : '') + '</div></a>';
+  }
   function viewList() {
     var groups = [['all', 'Vše'], ['new', 'Poptávky a nabídky'], ['run', 'Běžící'], ['post', 'Po plese'], ['end', 'Uzavřené']];
     var inG = { new: ['inquiry', 'offer'], run: ['signed', 'deposit', 'ready'], post: ['done'], end: ['closed', 'lost'] };
-    var list = st.events.filter(function (e) { return filter === 'all' ? e.stage !== 'lost' : inG[filter].indexOf(e.stage) >= 0; });
-    return '<div class="head"><h1>' + (st.role === 'admin' ? 'Zakázky' : 'Plesy') + '</h1>' + (st.role === 'admin' ? '<button class="btn primary sm" type="button" data-act="newEvent">' + icon('plus', 16) + 'Nová zakázka</button>' : '') + '</div>' +
-      '<div class="chips">' + groups.map(function (g) { return '<button type="button" class="chip' + (filter === g[0] ? ' on' : '') + '" data-act="filter" data-id="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>' +
-      (list.length ? '<div class="cards">' + list.map(eventCard).join('') + '</div>' : '<div class="card soft">V této skupině nic není.</div>');
+    var live = st.events.filter(function (e) { return e.stage !== 'lost'; }), worth = live.reduce(function (a, e) { return a + C.price(e.students, e.details).total; }, 0);
+    var head = '<div class="head"><div><span class="stage big c-l">' + live.length + (live.length === 1 ? ' zakázka' : live.length >= 2 && live.length <= 4 ? ' zakázky' : ' zakázek') + (st.role === 'admin' ? ' · ' + esc(U.kc(worth)) : '') + '</span><h1>' + (st.role === 'admin' ? 'Zakázky' : 'Plesy') + '</h1></div><div class="row"><div class="seg mini2"><button type="button" class="' + (listView === 'board' ? 'on' : '') + '" data-act="listView" data-id="board" aria-label="Nástěnka">' + icon('board', 18) + '</button><button type="button" class="' + (listView === 'list' ? 'on' : '') + '" data-act="listView" data-id="list" aria-label="Seznam">' + icon('list', 18) + '</button></div>' + (st.role === 'admin' ? '<button class="btn primary sm" type="button" data-act="newEvent">' + icon('plus', 16) + 'Nová zakázka</button>' : '') + '</div></div>';
+    if (listView === 'board') {
+      var cols = [['Poptávky', ['inquiry'], 'p', 'mail'], ['Nabídky', ['offer'], 'w', 'clock'], ['Běží', ['signed', 'deposit', 'ready'], 'l', 'bolt'], ['Po plese', ['done'], 'v', 'box'], ['Uzavřeno', ['closed'], 'n', 'check']];
+      return head + '<div class="kanban">' + cols.map(function (c) {
+        var list = live.filter(function (e) { return c[1].indexOf(e.stage) >= 0; }), sum = list.reduce(function (a, e) { return a + C.price(e.students, e.details).total; }, 0);
+        return '<div class="kcol c-' + c[2] + '"><div class="khead"><span class="ic">' + icon(c[3], 16) + '</span><b>' + c[0] + '</b><span class="num">' + list.length + '</span></div>' + (st.role === 'admin' ? '<div class="small mute ksum">' + esc(U.kc(sum)) + '</div>' : '') + (list.length ? list.map(miniCard).join('') : '<div class="kempty">nic</div>') + '</div>';
+      }).join('') + '</div>';
+    }
+    var list2 = st.events.filter(function (e) { return filter === 'all' ? e.stage !== 'lost' : inG[filter].indexOf(e.stage) >= 0; });
+    return head + '<div class="chips">' + groups.map(function (g) { return '<button type="button" class="chip' + (filter === g[0] ? ' on' : '') + '" data-act="filter" data-id="' + g[0] + '">' + g[1] + '</button>'; }).join('') + '</div>' +
+      (list2.length ? '<div class="cards">' + list2.map(eventCard).join('') + '</div>' : '<div class="card soft">V této skupině nic není.</div>');
   }
 
-  // =====================================================================
-  // Detail zakázky
-  // =====================================================================
   function tabsFor(id) {
     var k = kind(id), t = [['prehled', 'Přehled', 'home'], ['zadani', 'Zadání', 'edit'], ['ukoly', 'Úkoly', 'list']];
     if (k === 'admin') t.push(['lide', 'Lidé', 'users']);
@@ -310,7 +352,7 @@
   }
   function stepper(e) {
     var ix = C.stageIx(e.stage);
-    return '<ol class="steps">' + C.STAGES.map(function (s, i) { return '<li class="' + (i < ix ? 'done' : i === ix ? 'now' : '') + '"><i>' + (i < ix ? icon('check', 14) : i + 1) + '</i><span>' + s.short + '</span></li>'; }).join('') + '</ol>';
+    return '<ol class="steps" style="--p:' + (ix / (C.STAGES.length - 1)).toFixed(3) + '">' + C.STAGES.map(function (s, i) { return '<li class="' + (i < ix ? 'done' : i === ix ? 'now' : '') + '"><i>' + (i < ix ? icon('check', 14) : i + 1) + '</i><span>' + s.short + '</span></li>'; }).join('') + '</ol>';
   }
   function tabOverview(e) {
     var k = kind(e.id), p = st.priv[e.id], price = C.price(e.students, e.details), html = '';
@@ -320,6 +362,7 @@
       html += '<div class="row">' + (nx ? '<button class="btn primary" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="' + nx.id + '">Posunout: ' + esc(nx.label) + '</button>' : '') + (ix > 0 ? '<button class="btn sm" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="' + C.STAGES[ix - 1].id + '">Vrátit o krok</button>' : '') + '<button class="btn sm ghost" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="lost">Zrušit zakázku</button></div>';
     } else if (k === 'admin') html += '<button class="btn sm" type="button" data-act="stage" data-id="' + esc(e.id) + '" data-v="inquiry">Obnovit jako poptávku</button>';
     html += '</div>';
+    if ((k === 'admin' || k === 'committee') && e.stage !== 'lost') { var hh = health(e); html += '<div class="card healthc">' + ct('bolt', 'Zdraví zakázky', hc(hh.tot)) + '<div class="rings">' + [['Celkem', hh.tot, Math.round(hh.tot * 100) + ' %'], ['Štáb', hh.cp, hh.crew + ' ze 4'], ['Zadání', hh.bp, Math.round(hh.bp * 100) + ' %'], ['Platby', hh.pp, Math.round(hh.pp * 100) + ' %'], ['Úkoly', hh.tp, Math.round(hh.tp * 100) + ' %']].map(function (x, ix) { return '<div class="' + (ix ? '' : 'main') + '">' + ring(x[1], hc(x[1]), x[2], '') + '<span class="small">' + x[0] + '</span></div>'; }).join('') + '</div></div>'; }
     var m = myMember(e.id);
     if (m && (m.kind === 'crew' || m.kind === 'partner')) html += '<div class="card"><div class="row between">' + ct(m.kind === 'crew' ? 'cam' : 'star', 'Tvoje role: ' + (m.job || KIND[m.kind]), m.kind === 'crew' ? 'v' : 'w') + '' + tag({ offered: 'Čeká na odpověď', accepted: 'Potvrzeno', active: 'Potvrzeno', declined: 'Odmítnuto' }[m.status], m.status === 'offered' ? 'w' : 'ok') + '</div>' + (m.fee ? '<div>Odměna: <b>' + esc(U.kc(m.fee)) + '</b></div>' : '') + (m.status === 'offered' ? '<div class="row"><button class="btn primary sm" type="button" data-act="answer" data-id="' + esc(m.id) + '" data-v="accepted">Jedu</button><button class="btn sm" type="button" data-act="answer" data-id="' + esc(m.id) + '" data-v="declined">Nemůžu</button></div>' : '') + '</div>';
     if (e.date && e.date >= U.today() && k !== 'admin') html += '<div class="card count"><span class="ic c-l">' + icon('clock', 18) + '</span><b class="big">' + U.daysTo(e.date) + '</b><span>dní do plesu</span></div>';
@@ -429,11 +472,25 @@
     return html;
   }
   function viewPeople() {
-    var profs = st.extra.profiles || [], inv = st.extra.invites || [];
-    var roles = [['admin', 'Produkce'], ['crew', 'Štáb'], ['partner', 'Partner'], ['none', 'Bez přístupu']];
-    return '<div class="head"><h1>Lidé</h1></div><form class="card stack" data-form="invite">' + ct('plus', 'Pozvat člověka', 'l') + '<p class="small mute">Zadej e-mail a roli. Až se tím e-mailem přihlásí, dostane se rovnou do svého portálu. Bez pozvánky se nikdo dovnitř nedostane.</p><div class="grid2">' + field('E-mail', input('email', '', 'email', 'required maxlength="120"')) + field('Jméno', input('name', '', 'text', 'maxlength="80"')) + field('Role', '<select class="in" name="role"><option value="crew">Štáb</option><option value="partner">Partner</option><option value="admin">Produkce</option></select>') + field('Co dělá', input('skill', '', 'text', 'maxlength="80" placeholder="např. Fotograf, DJ"')) + '</div><div><button class="btn primary sm" type="submit">Pozvat</button></div></form>' +
-      '<section>' + sh('users', 'Účty') + '<div class="stack tight">' + profs.filter(function (p) { return p.email; }).map(function (p) { return '<div class="card row between wrap"><div><b>' + esc(p.name || p.email) + '</b><div class="small mute sel">' + esc(p.email) + (p.skill ? ' · ' + esc(p.skill) : '') + '</div></div><select class="in auto" data-in="role" data-id="' + esc(p.id) + '" aria-label="Role"' + (p.id === st.me.id ? ' disabled' : '') + '>' + roles.map(function (r) { return '<option value="' + r[0] + '"' + (p.role === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></div>'; }).join('') + '</div></section>' +
-      (inv.length ? '<section>' + sh('mail', 'Pozvánky') + '<div class="stack tight">' + inv.map(function (i) { var used = profs.some(function (p) { return p.email === i.email; }); return '<div class="card row between"><span class="sel">' + esc(i.email) + ' · ' + esc((roles.filter(function (r) { return r[0] === i.role; })[0] || [0, ''])[1]) + '</span>' + tag(used ? 'Přihlášen' : 'Čeká na první přihlášení', used ? 'ok' : 'w') + '</div>'; }).join('') + '</div></section>' : '');
+    var profs = (st.extra.profiles || []).filter(function (x) { return x.email; }), inv = st.extra.invites || [];
+    var roles = [['admin', 'Produkce', 'l', 'cog'], ['crew', 'Štáb', 'v', 'cam'], ['partner', 'Partner', 'w', 'star'], ['none', 'Bez přístupu', 'n', 'user']];
+    var waiting = inv.filter(function (x) { return !profs.some(function (q) { return q.email === x.email; }); });
+    var cnt = function (r) { return profs.filter(function (x) { return x.role === r; }).length; };
+    var load = function (id) { var yes = 0, wait = 0; st.members.forEach(function (m) { var e = ev(m.event_id); if (m.user_id !== id || !e || e.stage === 'lost') return; if (m.status === 'offered') wait++; else if (m.status !== 'declined') yes++; }); return [yes, wait]; };
+    var html = '<div class="head"><div><span class="stage big c-v">' + profs.length + ' účtů</span><h1>Lidé</h1></div></div>' +
+      '<div class="kpis four">' + [['Produkce', cnt('admin'), 'cog', 'l'], ['Štáb', cnt('crew'), 'cam', 'v'], ['Partneři', cnt('partner'), 'star', 'w'], ['Čeká na přihlášení', waiting.length, 'mail', 'p']].map(function (x) { return '<div class="kpi c-' + x[3] + '"><span class="ic solid">' + icon(x[2], 18) + '</span><b class="big"><span data-count="' + x[1] + '">' + x[1] + '</span></b><span class="small">' + x[0] + '</span></div>'; }).join('') + '</div>' +
+      '<form class="card stack invite" data-form="invite">' + ct('plus', 'Pozvat člověka', 'l') + '<p class="small mute">Zadej e-mail a roli. Až se tím e-mailem přihlásí, dostane se rovnou do svého portálu. Bez pozvánky se nikdo dovnitř nedostane.</p><div class="grid2">' + field('E-mail', input('email', '', 'email', 'required maxlength="120"')) + field('Jméno', input('name', '', 'text', 'maxlength="80"')) + field('Co dělá', input('skill', '', 'text', 'maxlength="80" placeholder="např. Fotograf, DJ"')) + '</div><div class="q">Role</div><div class="chips">' + roles.slice(0, 3).map(function (r, ix) { return '<label class="chip pick c-' + r[2] + '"><input type="radio" name="role" value="' + r[0] + '"' + (ix === 1 ? ' checked' : '') + '><span>' + icon(r[3], 16) + r[1] + '</span></label>'; }).join('') + '</div><div><button class="btn primary" type="submit">' + icon('mail', 16) + 'Pozvat</button></div></form>';
+    roles.forEach(function (r) {
+      var list = profs.filter(function (x) { return x.role === r[0]; }); if (!list.length) return;
+      html += '<section><h2 class="sh c-' + r[2] + '"><span class="ic">' + icon(r[3], 16) + '</span><span>' + r[1] + '</span><b class="num">' + list.length + '</b></h2><div class="pgrid">' + list.map(function (x) {
+        var l = load(x.id), me = x.id === st.me.id;
+        return '<div class="card pcard c-' + r[2] + '"><div class="row nowrap"><i class="av big">' + esc(U.ini(x.name || x.email)) + '</i><div class="grow"><b class="pname">' + esc(x.name || x.email) + (me ? ' <span class="tag l">ty</span>' : '') + '</b><div class="small mute">' + esc(x.skill || 'bez popisu') + '</div><div class="small mute sel">' + esc(x.email) + '</div></div></div>' +
+          (r[0] === 'crew' || r[0] === 'partner' ? '<div class="row"><span class="pstat"><b>' + l[0] + '</b> potvrzených plesů</span><span class="pstat"><b>' + l[1] + '</b> čeká na odpověď</span></div>' : '') +
+          '<div class="rolepick" role="group" aria-label="Role">' + roles.map(function (q) { return '<button type="button" class="c-' + q[2] + (x.role === q[0] ? ' on' : '') + '" data-act="setRole" data-id="' + esc(x.id) + '" data-v="' + q[0] + '"' + (me ? ' disabled' : '') + ' aria-pressed="' + (x.role === q[0]) + '">' + icon(q[3], 14) + '<span>' + q[1] + '</span></button>'; }).join('') + '</div></div>';
+      }).join('') + '</div></section>';
+    });
+    if (waiting.length) html += '<section>' + sh('mail', 'Pozvánky čekající na první přihlášení') + '<div class="stack tight">' + waiting.map(function (x) { var r = roles.filter(function (q) { return q[0] === x.role; })[0] || roles[3]; return '<div class="card row between wrap"><span class="row nowrap"><i class="av c-' + r[2] + '">' + esc(U.ini(x.name || x.email)) + '</i><span class="sel">' + esc(x.email) + '</span></span><span class="stage c-' + r[2] + '">' + r[1] + '</span></div>'; }).join('') + '</div></section>';
+    return html;
   }
   function viewSettings() {
     var s = st.settings, au = st.extra.audit || [];
@@ -454,7 +511,7 @@
   function shell(inner, page) {
     var nav = NAV[st.role], badge = openTasks(st.role === 'admin' ? 'admin' : st.role === 'class' ? 'class' : st.role).length;
     var links = nav.map(function (n) { var on = page === n[0] || (page === 'z' && n[0] === 'zakazky'); return '<a class="' + (on ? 'on' : '') + '" href="#/' + n[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(n[2], 22) + '<span>' + n[1] + '</span>' + (n[0] === 'prehled' && badge ? '<b class="badge">' + badge + '</b>' : '') + '</a>'; }).join('');
-    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><nav aria-label="Hlavní menu">' + links + '</nav><div class="who small mute">' + esc(st.profile.name || st.me.email || '') + (S.mode === 'demo' ? '<br>zkušební režim' : '') + '</div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '</nav></div>';
+    return '<div class="shell"><aside class="side"><a class="logo" href="#/prehled">pop<i>!</i>tchy</a><button class="searchbtn" type="button" data-act="search">' + icon('search', 18) + '<span>Hledat</span><kbd>⌘K</kbd></button><nav aria-label="Hlavní menu">' + links + '</nav><div class="who"><i class="av c-' + (st.role === 'admin' ? 'l' : st.role === 'crew' ? 'v' : st.role === 'partner' ? 'w' : 'p') + '">' + esc(U.ini(st.profile.name || st.me.email || 'Host')) + '</i><div class="grow small"><b>' + esc(st.profile.name || st.me.email || 'Host') + '</b><div class="mute">' + ({ admin: 'Produkce', crew: 'Štáb', partner: 'Partner', class: 'Třída' }[st.role]) + (S.mode === 'demo' ? ' · zkušební režim' : '') + '</div></div></div></aside><main class="main" id="main">' + inner + '</main><nav class="bottom" aria-label="Hlavní menu">' + links + '<button type="button" data-act="search">' + icon('search', 22) + '<span>Hledat</span></button></nav></div>';
   }
   // čísla při příchodu na stránku doběhnou od nuly
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -522,9 +579,12 @@
     inqPartner: function (el) { keepInq(el.form); toggle(inq.partners, el.getAttribute('data-id')); render(); },
     inqNew: function () { inq.sent = null; render(); },
     filter: function (el) { filter = el.getAttribute('data-id'); render(); },
+    listView: function (el) { listView = el.getAttribute('data-id'); render(); },
+    search: function () { openCmd(); },
+    setRole: function (el) { run(async function () { await S.update('profiles', { id: el.getAttribute('data-id') }, { role: el.getAttribute('data-v') }); st.extra.profiles = await S.select('profiles', {}); render(); }, 'Role změněna.'); },
     toHot: function () { var x = document.getElementById('hot'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
     calGo: function (el) { calDay = el.getAttribute('data-id'); calM = calDay.slice(0, 7); go('kalendar'); },
-    task: function (el) { var t = st.tasks.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!t) return; run(async function () { var r = await S.update('tasks', { id: t.id }, { done: !t.done, done_by: !t.done ? (st.profile.name || (myMember(t.event_id) || {}).label || 'já') : '' }); Object.assign(t, r); render(); }); },
+    task: function (el) { var t = st.tasks.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!t) return; var rc = el.getBoundingClientRect(), bx = rc.left + rc.width / 2, by = rc.top + rc.height / 2; run(async function () { var r = await S.update('tasks', { id: t.id }, { done: !t.done, done_by: !t.done ? (st.profile.name || (myMember(t.event_id) || {}).label || 'já') : '' }); Object.assign(t, r); render(); if (r.done) boom(bx, by); }); },
     answer: function (el) { run(async function () { await S.update('members', { id: el.getAttribute('data-id') }, { status: el.getAttribute('data-v') }); await reload(); }, el.getAttribute('data-v') === 'accepted' ? 'Potvrzeno, díky!' : 'Odmítnuto, produkce o tom ví.'); },
     editEvent: function (el) { st.editing = el.getAttribute('data-id') || null; render(); },
     newEvent: function () { run(async function () { var e = await S.insert('events', { code: 'P-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Date.now().toString(36).slice(-4).toUpperCase(), title: 'Nová třída', school: '', venue: '', date: null, students: 0, guests: 0, hold_until: null, stage: 'inquiry', details: { sluzby: { base: 'both', addons: [], partners: [] } } }); await S.insert('event_private', { event_id: e.id, contact: {}, price: {}, note: '', source: 'ručně' }); await C.sync(e, null, st.settings); st.editing = e.id; await loadAll(); go('z/' + e.id); }, 'Zakázka založena, doplň údaje.'); },
@@ -541,6 +601,7 @@
         if (C.FIRM.indexOf(to) >= 0 || to === 'lost') patch.hold_until = null;
         await advance(e, patch);
         await reload();
+        if (to !== 'lost' && C.stageIx(to) > C.stageIx(e.stage)) boom(window.innerWidth / 2, 220, true);
       }, to === 'lost' ? 'Zakázka zrušena.' : 'Posunuto: ' + C.stage(to).label + '. Úkoly se doplnily samy.');
     },
     codes: function (el) { var id = el.getAttribute('data-id'); run(async function () { st.extra['codes:' + id] = await S.rpc('make_codes', { ev: id }); var t = st.tasks.filter(function (x) { return x.event_id === id && x.auto_key === 'a-codes' && !x.done; })[0]; if (t) Object.assign(t, await S.update('tasks', { id: t.id }, { done: true, done_by: st.profile.name || 'produkce' })); render(); }, 'Kódy vytvořeny. Pošli je třídě.'); },
@@ -596,7 +657,44 @@
     if (k === 'inqDate') { keepInq(el.form); inq.state = null; if (!inq.date) { render(); return; } S.rpc('availability', { p_from: inq.date, p_to: inq.date }).then(function (r) { inq.state = r && r[0] ? r[0].state : null; }).catch(function () { inq.state = null; }).finally(function () { if (st.role === 'out' && st.auth === 'inq' && !document.querySelector('form[data-form="inquiry"] :focus')) render(); else if (st.role === 'out' && st.auth === 'inq') { keepInq(document.querySelector('form[data-form="inquiry"]')); render(); } }); }
     if (k === 'inqNum') { keepInq(el.form); render(); }
   });
-  window.addEventListener('hashchange', function () { st.editing = null; render(); });
+  // rychlé hledání (⌘K): plesy, úkoly, lidé a stránky na jednom místě
+  var cmd = document.createElement('div'); cmd.id = 'cmd'; cmd.hidden = true;
+  cmd.innerHTML = '<div class="cmdbox" role="dialog" aria-label="Rychlé hledání"><div class="cmdin">' + icon('search', 20) + '<input type="search" placeholder="Hledej ples, úkol, člověka nebo stránku…" aria-label="Hledat" autocomplete="off"><kbd>Esc</kbd></div><div class="cmdres" role="listbox"></div></div>';
+  document.body.appendChild(cmd);
+  var cmdIn = cmd.querySelector('input'), cmdRes = cmd.querySelector('.cmdres'), cmdIx = 0, cmdList = [];
+  function norm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function cmdItems() {
+    var out = [];
+    (NAV[st.role] || []).forEach(function (n) { out.push({ t: n[1], s: 'Stránka', i: n[2], c: 'n', h: n[0] }); });
+    st.events.forEach(function (e) { out.push({ t: e.title, s: (e.school || '') + ' · ' + U.date(e.date, true) + ' · ' + C.stage(e.stage).short, i: 'cal', c: stageC(e.stage), h: st.role === 'class' ? 'prehled' : 'z/' + e.id, k: e.venue + ' ' + e.code }); });
+    st.tasks.filter(function (t) { return !t.done && ev(t.event_id); }).forEach(function (t) { var e = ev(t.event_id); out.push({ t: t.title, s: 'Úkol · ' + e.title + (t.due ? ' · ' + U.date(t.due) : ''), i: 'check', c: AUDC[t.audience], h: (st.role === 'class' ? 'prehled/' : 'z/') + e.id + '/ukoly' }); });
+    if (st.role === 'admin') (st.extra.profiles || []).filter(function (x) { return x.email; }).forEach(function (x) { out.push({ t: x.name || x.email, s: 'Člověk · ' + (x.skill || x.email), i: 'user', c: 'v', h: 'lide', k: x.email }); });
+    return out;
+  }
+  function cmdDraw() {
+    var q = norm(cmdIn.value.trim()), all = cmdItems();
+    cmdList = (q ? all.filter(function (x) { return norm(x.t + ' ' + x.s + ' ' + (x.k || '')).indexOf(q) >= 0; }) : all).slice(0, 8);
+    if (cmdIx >= cmdList.length) cmdIx = 0;
+    cmdRes.innerHTML = cmdList.length ? cmdList.map(function (x, i) { return '<a class="c-' + x.c + (i === cmdIx ? ' on' : '') + '" href="#/' + esc(x.h) + '" data-cmd="' + i + '" role="option" aria-selected="' + (i === cmdIx) + '"><span class="ic">' + icon(x.i, 16) + '</span><span class="grow"><b>' + esc(x.t) + '</b><span class="small mute">' + esc(x.s) + '</span></span></a>'; }).join('') : '<p class="mute">Nic takového tu není.</p>';
+  }
+  function openCmd() { if (st.role === 'out' || st.role === 'none') return; cmd.hidden = false; cmdIn.value = ''; cmdIx = 0; cmdDraw(); setTimeout(function () { cmdIn.focus(); }, 30); }
+  function closeCmd() { cmd.hidden = true; }
+  cmdIn.addEventListener('input', function () { cmdIx = 0; cmdDraw(); });
+  cmd.addEventListener('click', function (e) { if (e.target === cmd || e.target.closest('[data-cmd]')) closeCmd(); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (cmd.hidden) openCmd(); else closeCmd(); return; }
+    if (cmd.hidden) return;
+    if (e.key === 'Escape') closeCmd();
+    else if (e.key === 'ArrowDown') { e.preventDefault(); cmdIx = Math.min(cmdList.length - 1, cmdIx + 1); cmdDraw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdIx = Math.max(0, cmdIx - 1); cmdDraw(); }
+    else if (e.key === 'Enter' && cmdList[cmdIx]) { e.preventDefault(); location.hash = '#/' + cmdList[cmdIx].h; closeCmd(); }
+  });
+  // světlo, které na kartě sleduje kurzor
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    var lightRaf = 0, lightEv = null;
+    document.addEventListener('pointermove', function (e) { lightEv = e; if (lightRaf) return; lightRaf = requestAnimationFrame(function () { lightRaf = 0; var c = lightEv.target.closest && lightEv.target.closest('.card,.kpi,.kcard'); if (!c) return; var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (lightEv.clientX - r.left) + 'px'); c.style.setProperty('--my', (lightEv.clientY - r.top) + 'px'); }); }, { passive: true });
+  }
+  window.addEventListener('hashchange', function () { st.editing = null; closeCmd(); render(); });
   // průběžné obnovení: při návratu do aplikace a každou minutu, pokud zrovna nic nepíšeš
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   async function refresh() { if (st.busy || typing() || st.role === 'out' || document.hidden) return; try { var keep = st.extra; await loadAll(); st.extra = {}; Object.keys(keep).forEach(function (k) { if (k.indexOf('codes:') === 0) st.extra[k] = keep[k]; }); render(); } catch (e) { /* zkusíme příště */ } }
