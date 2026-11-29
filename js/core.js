@@ -186,8 +186,11 @@
         { id: U.uid(), event_id: 'e1', channel: 'class', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Ahoj, vítejte v portálu. Tady spolu vyřešíme všechno kolem plesu.', created_at: now },
         { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (pop!tchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
       ],
-      deliveries: [], payments: [], blocks: [], audit: []
+      deliveries: [], payments: [], blocks: [], audit: [],
+      todos: [['Zavolat do KD Semilasso kvůli příjezdu', 'task', 2, 0, 1], ['Koupit náhradní baterie do blesků', 'task', 1, 1, 3], ['Poslat Patrikovi ukázku barev fotek', 'remind', 1, 2, null], ['Nápad: fotostěna s neonem pop!tchy', 'idea', 0, 3, null], ['Zálohovat disky po víkendu', 'task', 1, 4, 6]].map(function (r) { return { id: U.uid(), user_id: 'admin', title: r[0], note: '', kind: r[1], prio: r[2], done: false, due: r[4] === null ? null : U.addDays(t, r[4]), sort: r[3], created_at: now, deleted_at: null }; })
     };
+    // ukázková historie, ať je na přehledu vidět dlaždice Poslední změny
+    db.audit = [['payments', 'UPDATE', { label: 'Záloha 30 % · 4.B' }, 2], ['events', 'UPDATE', { title: '4.B', stage: 'deposit' }, 3], ['messages', 'INSERT', { body: 'Sraz na místě v 17:30, nástup je ve 20:15.' }, 5], ['members', 'INSERT', { name: 'Tomáš, fotograf' }, 26], ['tasks', 'UPDATE', { title: 'Vytvořit kódy třídy a poslat je výboru' }, 30], ['events', 'INSERT', { title: '4.C' }, 49]].map(function (r, i) { return { id: 6 - i, at: new Date(Date.now() - r[3] * 3600000).toISOString(), actor: 'admin', tbl: r[0], row_id: '', op: r[1], old: null, new: r[2] }; });
     // automatické úkoly, platby a výstupy podle fáze (stejná logika jako v ostrém režimu)
     events.forEach(function (e) {
       var pl = P.plan(e, null, db.settings[0]);

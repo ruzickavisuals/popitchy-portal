@@ -137,6 +137,7 @@
   // stejná pravidla, jaká v ostrém režimu hlídá databáze
   function visible(t, r) {
     var u = meDemo(); if (!u) return false;
+    if (t === 'todos') return r.user_id === u.id; // soukromé i před produkcí
     if (isAdmin()) return true;
     var k;
     switch (t) {
@@ -149,6 +150,7 @@
       case 'messages': return canSee(r.event_id, r.channel) && kindOf(r.event_id) !== 'student';
       case 'deliveries': k = kindOf(r.event_id); return k === 'crew' || k === 'partner' || (r.status === 'published' && (k === 'committee' || k === 'student'));
       case 'payments': return kindOf(r.event_id) === 'committee';
+      case 'todos': return r.user_id === u.id;
       default: return false;
     }
   }
@@ -195,7 +197,8 @@
     events: { school: '', venue: '', date: null, guests: 0, students: 0, hold_until: null, details: {}, deleted_at: null, updated_at: new Date().toISOString() },
     tasks: { done: false, done_by: '', done_at: null, due: null, auto_key: null, sort: 0 },
     deliveries: { url: '', status: 'waiting', note: '', submitted_by: '', auto_key: null },
-    payments: { paid_at: null, auto_key: null }, blocks: { note: '', active: true }
+    payments: { paid_at: null, auto_key: null }, blocks: { note: '', active: true },
+    todos: { note: '', kind: 'task', prio: 1, done: false, due: null, sort: 0, deleted_at: null }
   };
   function wait(v) { return new Promise(function (res) { setTimeout(function () { res(v); }, 60); }); }
   function attempt(fn) { return new Promise(function (res, rej) { setTimeout(function () { try { res(fn()); } catch (e) { rej(e); } }, 60); }); }
@@ -235,6 +238,7 @@
         var d = load(), many = Array.isArray(row), u = meDemo();
         var out = (many ? row : [row]).map(function (r) {
           var n = Object.assign({ id: U.uid(), created_at: new Date().toISOString() }, DEFAULTS[t] || {}, r);
+          if (t === 'todos') { n.user_id = u.id; d[t] = d[t] || []; d[t].push(n); return n; }
           if (t === 'messages') { if (!isAdmin() && !(canSee(n.event_id, n.channel) && kindOf(n.event_id) !== 'student')) throw fail('Na tohle nemáš oprávnění.'); n.author = u.id; }
           else if (!isAdmin()) throw fail('Na tohle nemáš oprávnění.');
           d[t].push(n); log(t, 'INSERT', null, n); return n;
@@ -252,6 +256,7 @@
     update: function (t, match, patch) {
       return attempt(function () {
         var d = load(), row = d[t].filter(function (r) { return Object.keys(match).every(function (k) { return String(r[k]) === String(match[k]); }); })[0];
+        if (t === 'todos') { if (!row || row.user_id !== meDemo().id) throw fail('Změna se neuložila.'); Object.assign(row, patch); persist(); return JSON.parse(JSON.stringify(row)); }
         if (!row || !(isAdmin() || visible(t, row))) throw fail('Změna se neuložila. Nejspíš na ni nemáš oprávnění.');
         var before = JSON.parse(JSON.stringify(row)), k = row.event_id ? kindOf(row.event_id) : (t === 'events' ? kindOf(row.id) : null);
         if (!isAdmin()) {
