@@ -47,12 +47,12 @@
   // Skupiny údajů zakázky. Stejné skupiny plní poptávka, výbor v portálu i produkce.
   // typ: text | long | time | one (jedna volba) | many (více voleb)
   P.GROUPS = [
-    { id: 'sluzby', name: 'Služby', who: 'admin', fields: [
+    { id: 'sluzby', name: 'Služby', icon: 'box', color: 'l', who: 'admin', fields: [
       { id: 'base', label: 'Balíček', type: 'one', options: P.BASES },
       { id: 'addons', label: 'Doplňky', type: 'many', options: P.ADDONS.map(function (a) { return [a[0], a[1]]; }) },
       { id: 'partners', label: 'Zájem o partnery', type: 'many', options: P.PARTNERS }
     ] },
-    { id: 'vecer', name: 'Večer', who: 'class', fields: [
+    { id: 'vecer', name: 'Večer', icon: 'clock', color: 'p', who: 'class', fields: [
       { id: 'doors', label: 'Otevření sálu', type: 'time' },
       { id: 'entry', label: 'Nástup maturantů', type: 'time' },
       { id: 'sash', label: 'Šerpování', type: 'time' },
@@ -60,17 +60,17 @@
       { id: 'theme', label: 'Téma plesu', type: 'text', ph: 'např. Velký Gatsby' },
       { id: 'program', label: 'Program večera bod po bodu', type: 'long', ph: '18:30 otevření sálu\n20:00 nástup…' }
     ] },
-    { id: 'hudba', name: 'Hudba', who: 'class', fields: [
+    { id: 'hudba', name: 'Hudba', icon: 'music', color: 'v', who: 'class', fields: [
       { id: 'entrySong', label: 'Písnička na nástup', type: 'text', ph: 'název a interpret' },
       { id: 'must', label: 'Musí zaznít', type: 'long' },
       { id: 'never', label: 'Tohle ne', type: 'long' }
     ] },
-    { id: 'misto', name: 'Místo', who: 'class', fields: [
+    { id: 'misto', name: 'Místo', icon: 'pin', color: 'w', who: 'class', fields: [
       { id: 'contact', label: 'Kontakt na sál (jméno a telefon)', type: 'text' },
       { id: 'access', label: 'Příjezd, parkování, kdy se dá dovnitř', type: 'long' },
       { id: 'layout', label: 'Rozložení sálu a kde bude nástup', type: 'long' }
     ] },
-    { id: 'zabery', name: 'Přání na záběry', who: 'class', fields: [
+    { id: 'zabery', name: 'Přání na záběry', icon: 'cam', color: 'ok', who: 'class', fields: [
       { id: 'shots', label: 'Co nesmí chybět', type: 'many', options: [['nastup', 'Nástup každého maturanta'], ['serpy', 'Šerpování zblízka'], ['trida', 'Společná fotka třídy'], ['ucitele', 'Fotky s učiteli'], ['rodice', 'Tanec s rodiči'], ['predtanceni', 'Předtančení celé'], ['pulnoc', 'Půlnoční překvapení'], ['parket', 'Parket a párty']] },
       { id: 'avoid', label: 'Co naopak nechcete', type: 'long' },
       { id: 'note', label: 'Další přání', type: 'long' }
@@ -197,6 +197,8 @@
     });
     db.payments.forEach(function (p) { if (p.auto_key === 'deposit' && (p.event_id === 'e1' || p.event_id === 'e5')) p.paid_at = t; });
     db.tasks.forEach(function (x) { var e = events.filter(function (y) { return y.id === x.event_id; })[0]; if ((P.DONE_BY[e.stage] || []).indexOf(x.auto_key) >= 0 || (x.event_id === 'e5' && x.due && x.due < t) || (x.event_id === 'e1' && x.auto_key === 'a-codes')) { x.done = true; x.done_by = 'automaticky'; } });
+    // ukázka naléhavosti: jeden úkol po termínu, jeden na dnes
+    db.tasks.forEach(function (x) { if (x.event_id === 'e2' && x.auto_key === 'a-crew') x.due = U.addDays(t, -2); if (x.event_id === 'e3' && x.auto_key === 'a-remind') x.due = t; });
     return db;
   };
 })();
