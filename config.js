@@ -1,8 +1,7 @@
-/* Nastavení portálu. Dokud jsou obě hodnoty prázdné, běží portál ve zkušebním režimu (data jen v tomto zařízení).
-   Po založení projektu v Supabase sem patří jeho adresa a veřejný klíč (publishable / anon key).
+/* Nastavení portálu. Adresa projektu v Supabase a jeho veřejný klíč (publishable key). S prázdnými hodnotami běží portál ve zkušebním režimu.
    Veřejný klíč smí být v kódu: přístup k datům hlídají pravidla v databázi, ne utajení klíče.
    NIKDY sem nedávej klíč service_role ani heslo k databázi. */
 window.POPITCHY_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: ''
+  supabaseUrl: 'https://qhdurhwcysdzwzjiffce.supabase.co',
+  supabaseKey: 'sb_publishable_h6o1BEod-Pw-QiBLxvlU4Q_kekC1OQj'
 };
