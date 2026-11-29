@@ -1,0 +1,38 @@
+# Denní záloha databáze Popitchy portálu.
+# Patří do SOUKROMÉHO repozitáře jako .github/workflows/zaloha.yml.
+# V repozitáři nastav Settings → Secrets and variables → Actions → New secret:
+#   SUPABASE_DB_URL = adresa z Supabase (Project Settings → Database → Connection string → URI, režim Session pooler)
+# Záloha se ukládá do repozitáře (složka zalohy/) a posledních 60 dní zůstává.
+name: Záloha databáze
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  zaloha:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nainstalovat pg_dump
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Zálohovat
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p zalohy
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --schema=public --no-owner --no-privileges | gzip > "zalohy/popitchy-$(date +%F).sql.gz"
+          test "$(stat -c%s "zalohy/popitchy-$(date +%F).sql.gz")" -gt 1000
+          ls -1t zalohy/*.sql.gz | tail -n +61 | xargs -r rm --
+      - name: Uložit do repozitáře
+        run: |
+          git config user.name "zaloha"
+          git config user.email "zaloha@users.noreply.github.com"
+          git add zalohy
+          git commit -m "Záloha $(date +%F)" || echo "Beze změny"
+          git push

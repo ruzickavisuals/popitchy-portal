@@ -1,0 +1,202 @@
+/* Popitchy portál – pomocné funkce, ceník, skupiny údajů zakázky a automatizace (co se má stát v které fázi). */
+(function () {
+  'use strict';
+  var U = window.PU = {
+    esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
+    uid: function () { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); },
+    iso: function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    today: function () { return U.iso(new Date()); },
+    parse: function (s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); },
+    addDays: function (s, n) { var d = U.parse(s); d.setDate(d.getDate() + n); return U.iso(d); },
+    daysTo: function (s) { return Math.round((U.parse(s) - U.parse(U.today())) / 86400000); },
+    date: function (s, long) { if (!s) return 'bez termínu'; var d = U.parse(String(s).slice(0, 10)), wd = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'][d.getDay()]; return long ? wd + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() : d.getDate() + '. ' + (d.getMonth() + 1) + '.'; },
+    time: function (s) { var d = new Date(s); return d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); },
+    kc: function (n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Kč'; },
+    ini: function (s) { return String(s || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); },
+    when: function (s) { if (!s) return ''; var n = U.daysTo(s); return n === 0 ? 'dnes' : n === 1 ? 'zítra' : n === -1 ? 'včera' : n > 1 ? 'za ' + n + (n < 5 ? ' dny' : ' dní') : 'před ' + (-n) + (-n < 5 ? ' dny' : ' dny'); },
+    safeUrl: function (s) { return /^https:\/\/[^\s"'<>]+$/i.test(String(s || '')) ? String(s) : ''; }
+  };
+
+  var P = window.PCORE = {};
+  P.STAGES = [
+    { id: 'inquiry', label: 'Nová poptávka', short: 'Poptávka' },
+    { id: 'offer', label: 'Nabídka odeslána', short: 'Nabídka' },
+    { id: 'signed', label: 'Smlouva podepsána', short: 'Smlouva' },
+    { id: 'deposit', label: 'Záloha zaplacena', short: 'Záloha' },
+    { id: 'ready', label: 'Připraveno na ples', short: 'Připraveno' },
+    { id: 'done', label: 'Po plese, zpracování', short: 'Zpracování' },
+    { id: 'closed', label: 'Odevzdáno a uzavřeno', short: 'Uzavřeno' }
+  ];
+  P.stage = function (id) { return id === 'lost' ? { id: 'lost', label: 'Neuskutečněno', short: 'Zrušeno' } : P.STAGES.filter(function (s) { return s.id === id; })[0] || P.STAGES[0]; };
+  P.stageIx = function (id) { for (var i = 0; i < P.STAGES.length; i++) if (P.STAGES[i].id === id) return i; return -1; };
+  P.FIRM = ['signed', 'deposit', 'ready', 'done', 'closed'];
+
+  // ceník (shodný s webem)
+  P.PRICE = { foto: 490, video: 590, both: 990, min: 45, deposit: 0.3 };
+  P.BASES = [['both', 'Foto a video'], ['foto', 'Jen fotky'], ['video', 'Jen video']];
+  P.ADDONS = [['expres', 'Expres dodání', 5900, false], ['intro', 'Maturitní cinematic intro', 9900, false], ['tablo', 'Portréty na tablo', 250, true], ['grafika', 'Grafika (plakát, vstupenky)', 4900, false]];
+  P.PARTNERS = [['fotokoutek', 'Fotokoutek'], ['dj', 'DJ, zvuk a světla'], ['kapela', 'Kapela'], ['moderator', 'Moderátor'], ['vyzdoba', 'Výzdoba sálu']];
+  P.price = function (students, d) {
+    d = d || {}; var s = d.sluzby || {}, n = Math.max(+students || 0, 0), billed = Math.max(n, P.PRICE.min), per = P.PRICE[s.base || 'both'] || P.PRICE.both;
+    var lines = [{ label: (P.BASES.filter(function (b) { return b[0] === (s.base || 'both'); })[0] || P.BASES[0])[1] + ' · ' + billed + ' × ' + per + ' Kč', sum: billed * per }];
+    (s.addons || []).forEach(function (id) { var a = P.ADDONS.filter(function (x) { return x[0] === id; })[0]; if (a) lines.push({ label: a[1], sum: a[3] ? a[2] * n : a[2] }); });
+    var total = lines.reduce(function (t, l) { return t + l.sum; }, 0);
+    return { lines: lines, total: total, deposit: Math.round(total * P.PRICE.deposit), rest: total - Math.round(total * P.PRICE.deposit), perHead: n ? Math.round(total / n) : 0 };
+  };
+
+  // Skupiny údajů zakázky. Stejné skupiny plní poptávka, výbor v portálu i produkce.
+  // typ: text | long | time | one (jedna volba) | many (více voleb)
+  P.GROUPS = [
+    { id: 'sluzby', name: 'Služby', who: 'admin', fields: [
+      { id: 'base', label: 'Balíček', type: 'one', options: P.BASES },
+      { id: 'addons', label: 'Doplňky', type: 'many', options: P.ADDONS.map(function (a) { return [a[0], a[1]]; }) },
+      { id: 'partners', label: 'Zájem o partnery', type: 'many', options: P.PARTNERS }
+    ] },
+    { id: 'vecer', name: 'Večer', who: 'class', fields: [
+      { id: 'doors', label: 'Otevření sálu', type: 'time' },
+      { id: 'entry', label: 'Nástup maturantů', type: 'time' },
+      { id: 'sash', label: 'Šerpování', type: 'time' },
+      { id: 'midnight', label: 'Půlnoční překvapení', type: 'time' },
+      { id: 'theme', label: 'Téma plesu', type: 'text', ph: 'např. Velký Gatsby' },
+      { id: 'program', label: 'Program večera bod po bodu', type: 'long', ph: '18:30 otevření sálu\n20:00 nástup…' }
+    ] },
+    { id: 'hudba', name: 'Hudba', who: 'class', fields: [
+      { id: 'entrySong', label: 'Písnička na nástup', type: 'text', ph: 'název a interpret' },
+      { id: 'must', label: 'Musí zaznít', type: 'long' },
+      { id: 'never', label: 'Tohle ne', type: 'long' }
+    ] },
+    { id: 'misto', name: 'Místo', who: 'class', fields: [
+      { id: 'contact', label: 'Kontakt na sál (jméno a telefon)', type: 'text' },
+      { id: 'access', label: 'Příjezd, parkování, kdy se dá dovnitř', type: 'long' },
+      { id: 'layout', label: 'Rozložení sálu a kde bude nástup', type: 'long' }
+    ] },
+    { id: 'zabery', name: 'Přání na záběry', who: 'class', fields: [
+      { id: 'shots', label: 'Co nesmí chybět', type: 'many', options: [['nastup', 'Nástup každého maturanta'], ['serpy', 'Šerpování zblízka'], ['trida', 'Společná fotka třídy'], ['ucitele', 'Fotky s učiteli'], ['rodice', 'Tanec s rodiči'], ['predtanceni', 'Předtančení celé'], ['pulnoc', 'Půlnoční překvapení'], ['parket', 'Parket a párty']] },
+      { id: 'avoid', label: 'Co naopak nechcete', type: 'long' },
+      { id: 'note', label: 'Další přání', type: 'long' }
+    ] }
+  ];
+  P.briefPct = function (ev) {
+    var need = [['vecer', 'entry'], ['vecer', 'program'], ['hudba', 'entrySong'], ['misto', 'contact'], ['zabery', 'shots']], d = ev.details || {}, ok = 0;
+    need.forEach(function (n) { var v = (d[n[0]] || {})[n[1]]; if (Array.isArray(v) ? v.length : v) ok++; });
+    return Math.round(ok / need.length * 100);
+  };
+
+  // ---------------- automatizace: co vznikne v které fázi ----------------
+  // audience: admin (produkce) | class (třída) | crew (štáb) | partner
+  P.plan = function (ev, priv, settings) {
+    var ix = P.stageIx(ev.stage), d = ev.date, made = (ev.created_at || '').slice(0, 10) || U.today();
+    var tasks = [], pays = [], dels = [], n = 0;
+    function t(key, aud, title, due) { tasks.push({ event_id: ev.id, auto_key: key, audience: aud, title: title, due: due || null, sort: n++ }); }
+    if (ev.stage === 'lost' || ix < 0) return { tasks: [], payments: [], deliveries: [] };
+    t('a-offer', 'admin', 'Ověřit termín a poslat nabídku', U.addDays(made, 1));
+    if (ix >= 1) {
+      t('c-sign', 'class', 'Projít nabídku a podepsat smlouvu', ev.hold_until || U.addDays(made, 7));
+      t('a-remind', 'admin', 'Připomenout nabídku, rezervace termínu končí', ev.hold_until ? U.addDays(ev.hold_until, -2) : null);
+    }
+    if (ix >= 2) {
+      var price = P.price(ev.students, ev.details), base = U.today();
+      t('a-codes', 'admin', 'Vytvořit kódy třídy a poslat je výboru', U.addDays(base, 1));
+      t('a-crew', 'admin', 'Obsadit štáb: 2 fotografové a 2 kameramani', U.addDays(base, 14));
+      t('c-deposit', 'class', 'Zaplatit zálohu 30 %', U.addDays(base, 7));
+      if (d) {
+        t('c-brief', 'class', 'Vyplnit zadání večera (program, místo, přání na záběry)', U.addDays(d, -30));
+        t('c-song', 'class', 'Poslat písničku na nástup', U.addDays(d, -30));
+        t('c-count', 'class', 'Potvrdit konečný počet maturantů', U.addDays(d, -14));
+      }
+      if (price.total) {
+        pays.push({ event_id: ev.id, auto_key: 'deposit', label: 'Záloha 30 %', amount: price.deposit, due: U.addDays(base, 7), paid_at: null });
+        pays.push({ event_id: ev.id, auto_key: 'rest', label: 'Doplatek po plese', amount: price.rest, due: d ? U.addDays(d, 14) : null, paid_at: null });
+      }
+    }
+    if (ix >= 3 && d) {
+      t('k-confirm', 'crew', 'Potvrdit účast na plese', U.addDays(d, -21));
+      t('p-confirm', 'partner', 'Potvrdit účast a čas příjezdu', U.addDays(d, -21));
+      t('a-schedule', 'admin', 'Poslat štábu a partnerům harmonogram', U.addDays(d, -7));
+    }
+    if (ix >= 4 && d) {
+      t('k-brief', 'crew', 'Projít zadání večera a přání na záběry', U.addDays(d, -3));
+      t('k-gear', 'crew', 'Nabít baterie, vyčistit karty, zkontrolovat techniku', U.addDays(d, -1));
+      t('p-arrive', 'partner', 'Být na místě podle harmonogramu', d);
+    }
+    if (ix >= 5 && d) {
+      var due = U.addDays(d, settings.delivery_days);
+      t('k-backup', 'crew', 'Zálohovat materiál na dva disky', U.addDays(d, 1));
+      t('k-deliver', 'crew', 'Odevzdat hotové výstupy', U.addDays(due, -2));
+      t('a-publish', 'admin', 'Zkontrolovat výstupy a zveřejnit je třídě', due);
+      t('c-rest', 'class', 'Zaplatit doplatek', U.addDays(d, 14));
+      var s = (ev.details || {}).sluzby || {}, b = s.base || 'both';
+      if (b !== 'video') dels.push({ event_id: ev.id, auto_key: 'photo', kind: 'photo', title: 'Fotogalerie', due: due });
+      if (b !== 'foto') {
+        dels.push({ event_id: ev.id, auto_key: 'video', kind: 'video', title: 'Aftermovie', due: due });
+        dels.push({ event_id: ev.id, auto_key: 'reel', kind: 'reel', title: 'Reelsko na sítě', due: due });
+        dels.push({ event_id: ev.id, auto_key: 'dance', kind: 'dance', title: 'Video z předtančení', due: due });
+      }
+    }
+    if (ix >= 6) t('a-review', 'admin', 'Požádat třídu o hodnocení', U.addDays(U.today(), 3));
+    return { tasks: tasks, payments: pays, deliveries: dels };
+  };
+  // Doplní chybějící automatické úkoly, platby a výstupy. Spouští produkce; opakované spuštění nic nezdvojí.
+  P.sync = async function (ev, priv, settings) {
+    var pl = P.plan(ev, priv, settings), S = window.PStore;
+    await S.ensure('tasks', pl.tasks, 'event_id,auto_key');
+    await S.ensure('payments', pl.payments, 'event_id,auto_key');
+    await S.ensure('deliveries', pl.deliveries, 'event_id,auto_key');
+  };
+  // Úkoly, které jsou dosažením fáze splněné samy.
+  P.DONE_BY = { offer: ['a-offer'], signed: ['a-offer', 'c-sign', 'a-remind'], deposit: ['a-offer', 'c-sign', 'a-remind', 'c-deposit'], ready: ['a-offer', 'c-sign', 'a-remind', 'c-deposit'], done: ['a-offer', 'c-sign', 'a-remind', 'c-deposit', 'a-schedule'], closed: ['a-offer', 'c-sign', 'a-remind', 'c-deposit', 'a-schedule', 'a-publish', 'k-deliver'] };
+  P.settle = async function (ev, tasks, who) {
+    var keys = P.DONE_BY[ev.stage] || [], S = window.PStore;
+    for (var i = 0; i < tasks.length; i++) { var t = tasks[i]; if (t.event_id === ev.id && !t.done && keys.indexOf(t.auto_key) >= 0) await S.update('tasks', { id: t.id }, { done: true, done_by: who }); }
+  };
+  // Další krok pro třídu podle fáze.
+  P.nextFor = function (ev) {
+    return { inquiry: 'Čekáme na potvrzení termínu. Ozveme se do 24 hodin.', offer: 'Projděte nabídku a potvrďte ji, ať vám termín nepropadne.', signed: 'Zaplaťte zálohu a pusťte se do zadání večera.', deposit: 'Doplňte zadání večera, ať štáb ví, co točit.', ready: 'Všechno je připravené. Uvidíme se na plese!', done: 'Zpracováváme fotky a video.', closed: 'Hotovo. Výstupy najdete v záložce Výstupy.', lost: 'Zakázka je zrušená.' }[ev.stage] || '';
+  };
+
+  // ---------------- zkušební data ----------------
+  window.PSEED = function () {
+    var now = new Date().toISOString(), t = U.today();
+    function u(id, email) { return { id: id, email: email }; }
+    var users = { admin: u('admin', 'filip@ukazka.popitchy'), patrik: u('patrik', 'patrik@ukazka.popitchy'), tomas: u('tomas', 'tomas@ukazka.popitchy'), klara: u('klara', 'klara@ukazka.popitchy'), dj: u('dj', 'dj@ukazka.popitchy'), anna: u('anna', 'anna@ukazka.popitchy'), jakub: u('jakub', 'jakub@ukazka.popitchy') };
+    function prof(id, name, role, skill) { return { id: id, email: users[id].email, name: name, phone: '', role: role, skill: skill || '', active: true, created_at: now }; }
+    function ev(id, title, school, venue, days, students, guests, stage, det) { return { id: id, code: 'P-UKAZ-' + id.toUpperCase().slice(0, 4), title: title, school: school, venue: venue, date: days == null ? null : U.addDays(t, days), guests: guests, students: students, stage: stage, hold_until: stage === 'inquiry' || stage === 'offer' ? U.addDays(t, 5) : null, details: det || { sluzby: { base: 'both', addons: [], partners: [] } }, created_at: now, updated_at: now, deleted_at: null }; }
+    var events = [
+      ev('e1', '4.B', 'Gymnázium (ukázka)', 'KD Semilasso', 61, 55, 420, 'deposit', { sluzby: { base: 'both', addons: ['expres'], partners: ['dj'] }, vecer: { doors: '18:30', entry: '20:15', theme: 'Velký Gatsby' }, hudba: { entrySong: '' }, misto: {}, zabery: { shots: ['nastup', 'serpy'] } }),
+      ev('e2', 'Oktáva', 'Gymnázium C (ukázka)', 'Bobycentrum', 68, 62, 500, 'signed'),
+      ev('e3', '4.A', 'SPŠ (ukázka)', 'Hotel International', 75, 48, 380, 'offer'),
+      ev('e4', '4.C', 'Obchodní akademie (ukázka)', 'KD Rubín', 61, 51, 400, 'inquiry'),
+      ev('e5', '4.D', 'Gymnázium J (ukázka)', 'Dělnický dům', -9, 58, 450, 'done')
+    ];
+    function priv(id, name, total) { var e = events.filter(function (x) { return x.id === id; })[0]; return { event_id: id, contact: { name: name, mail: name.toLowerCase().split(' ')[0] + '@ukazka.popitchy', phone: '+420 600 000 000' }, price: P.price(e.students, e.details), note: '', source: 'web' }; }
+    function m(ev, user, kind, label, job, status, fee) { return { id: U.uid(), event_id: ev, user_id: user, kind: kind, label: label, job: job || '', status: status || 'active', fee: fee || 0, created_at: now }; }
+    var db = {
+      v: 1, me: null, users: users,
+      profiles: [prof('admin', 'Filip Růžička', 'admin', 'Hlavní kameraman'), prof('patrik', 'Patrik', 'crew', 'Fotograf'), prof('tomas', 'Tomáš', 'crew', 'Kameraman'), prof('klara', 'Klára', 'crew', 'Fotografka'), prof('dj', 'DJ Marek', 'partner', 'DJ, zvuk a světla'), prof('anna', 'Anna', 'none'), prof('jakub', 'Jakub', 'none')],
+      invites: [], settings: [{ id: 1, capacity: 2, hold_days: 7, lead_days: 14, delivery_days: 14 }],
+      events: events,
+      event_private: [priv('e1', 'Anna Nováková'), priv('e2', 'Petr Svoboda'), priv('e3', 'Eva Malá'), priv('e4', 'Tereza Dvořáková'), priv('e5', 'Jan Černý')],
+      members: [
+        m('e1', 'anna', 'committee', 'Anna'), m('e1', 'jakub', 'student', 'Jakub'),
+        m('e1', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e1', 'tomas', 'crew', 'Tomáš', 'Druhá kamera', 'offered', 6000), m('e1', 'dj', 'partner', 'DJ Marek', 'DJ, zvuk a světla', 'offered', 0),
+        m('e5', 'patrik', 'crew', 'Patrik', 'Hlavní fotograf', 'accepted', 6000), m('e5', 'klara', 'crew', 'Klára', 'Druhý fotograf', 'accepted', 5000)
+      ],
+      codes: [{ event_id: 'e1', kind: 'committee', code: 'V-UKAZ-KA4B' }, { event_id: 'e1', kind: 'student', code: 'S-UKAZ-KA4B' }],
+      tasks: [], messages: [
+        { id: U.uid(), event_id: 'e1', channel: 'class', author: 'admin', author_name: 'Filip (Popitchy)', body: 'Ahoj, vítejte v portálu. Tady spolu vyřešíme všechno kolem plesu.', created_at: now },
+        { id: U.uid(), event_id: 'e1', channel: 'crew', author: 'admin', author_name: 'Filip (Popitchy)', body: 'Sraz na místě v 17:30, nástup je ve 20:15.', created_at: now }
+      ],
+      deliveries: [], payments: [], blocks: [], audit: []
+    };
+    // automatické úkoly, platby a výstupy podle fáze (stejná logika jako v ostrém režimu)
+    events.forEach(function (e) {
+      var pl = P.plan(e, null, db.settings[0]);
+      pl.tasks.forEach(function (x) { db.tasks.push(Object.assign({ id: U.uid(), done: false, done_by: '', done_at: null, created_at: now }, x)); });
+      pl.payments.forEach(function (x) { db.payments.push(Object.assign({ id: U.uid() }, x)); });
+      pl.deliveries.forEach(function (x) { db.deliveries.push(Object.assign({ id: U.uid(), url: '', status: 'waiting', note: '', submitted_by: '', updated_at: now }, x)); });
+    });
+    db.payments.forEach(function (p) { if (p.auto_key === 'deposit' && (p.event_id === 'e1' || p.event_id === 'e5')) p.paid_at = t; });
+    db.tasks.forEach(function (x) { var e = events.filter(function (y) { return y.id === x.event_id; })[0]; if ((P.DONE_BY[e.stage] || []).indexOf(x.auto_key) >= 0 || (x.event_id === 'e5' && x.due && x.due < t) || (x.event_id === 'e1' && x.auto_key === 'a-codes')) { x.done = true; x.done_by = 'automaticky'; } });
+    return db;
+  };
+})();
