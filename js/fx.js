@@ -40,7 +40,7 @@
     });
     wrap.appendChild(btn); wrap.appendChild(list); sync();
   }
-  function scan() { Array.prototype.forEach.call(app.querySelectorAll('select.in'), enhance); }
+  function scan() { Array.prototype.forEach.call(app.querySelectorAll('select.in'), enhance); var au = app.querySelector('.auth,.splash'); if (au && window.POP && !calm) window.POP.bubbles(au, 0, true); }
   new MutationObserver(scan).observe(app, { childList: true, subtree: true }); scan();
   document.addEventListener('click', function (e) { if (openDd && !openDd.wrap.contains(e.target)) closeDd(); });
   window.addEventListener('hashchange', closeDd);

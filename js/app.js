@@ -10,6 +10,7 @@
 
   // ---------- drobnosti ----------
   var ICON = {
+    pop: '<path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4M5.300 5.300l2.800 2.800M15.900 15.900l2.800 2.800M5.300 18.700l2.800-2.800M15.900 8.100l2.800-2.800"/>',
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', back: '<path d="M15 18l-6-6 6-6"/>', check: '<path d="M5 12l5 5L20 7"/>', chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', box: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/>', coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.300 1.800 3 2 3 .8 3 2-1.300 2-3 2c-1.400 0-2.500-.5-3-1.500M12 6v12"/>', edit: '<path d="M12 20h9M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', plus: '<path d="M12 5v14M5 12h14"/>', warn: '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
@@ -22,18 +23,8 @@
   var AUDC = { admin: 'l', class: 'p', crew: 'v', partner: 'w' }, AUDI = { admin: 'cog', class: 'users', crew: 'cam', partner: 'star' };
   function stageC(s) { return s === 'inquiry' ? 'p' : s === 'offer' ? 'w' : s === 'done' ? 'v' : s === 'closed' || s === 'lost' ? 'n' : 'l'; }
   var calm0 = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // konfety: malá odměna za splněný úkol nebo posun zakázky
-  function boom(x, y, many) {
-    if (calm0) return;
-    var cols = ['#D4FF3A', '#FF4F9A', '#A98BFF', '#7CF2B0', '#FFC857', '#F4F2EC'], n = many ? 34 : 16;
-    for (var i = 0; i < n; i++) {
-      var c = document.createElement('i'); c.className = 'cf'; var a = Math.PI * 2 * i / n + Math.random() * .5, d = (many ? 120 : 60) + Math.random() * (many ? 160 : 70);
-      c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.background = cols[i % cols.length];
-      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', (Math.sin(a) * d - 40) + 'px'); c.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
-      if (i % 3 === 0) c.style.borderRadius = '50%';
-      document.body.appendChild(c); (function (el) { setTimeout(function () { el.remove(); }, 1000); })(c);
-    }
-  }
+  // pop: malá odměna za splněný úkol, velké prasknutí s nálepkou za posun zakázky (js/pop.js)
+  function boom(x, y, many) { var P = window.POP; if (!P || calm0) return; if (many) P.big(x, y); else P.burst(x, y, { size: 1.05 }); }
   function donut(parts) {
     var total = parts.reduce(function (t, x) { return t + x[0]; }, 0), len = 2 * Math.PI * 34, acc = 0, segs = '';
     parts.forEach(function (x) { if (!x[0] || !total) return; var l = x[0] / total * len; segs += '<circle class="c-' + x[1] + '" cx="40" cy="40" r="34" fill="none" stroke="var(--c)" stroke-width="10" stroke-dasharray="' + Math.max(0, l - 3).toFixed(1) + ' ' + (len - Math.max(0, l - 3)).toFixed(1) + '" stroke-dashoffset="' + (-acc).toFixed(1) + '" transform="rotate(-90 40 40)"/>'; acc += l; });
@@ -246,7 +237,7 @@
   }
   function urgentBlock(list) {
     var hot = list.filter(function (t) { return urgency(t) === 'hot'; }), soon = list.filter(function (t) { return urgency(t) === 'soon'; }), later = list.filter(function (t) { return urgency(t) === 'later'; });
-    if (!list.length) return '<section>' + sh('check', 'Úkoly') + '<div class="card soft">Žádný otevřený úkol. Všechno je hotové.</div></section>';
+    if (!list.length) return '<section>' + sh('check', 'Úkoly') + '<div class="card soft alldone"><span class="ic c-l">' + icon('pop', 18) + '</span><span>Žádný otevřený úkol. Všechno je hotové.</span></div></section>';
     var h = '';
     if (hot.length) h += '<section><h2 class="sh hotsh">' + icon('warn', 18) + '<span>Hoří</span><b class="num p">' + hot.length + '</b></h2><div class="stack tight">' + hot.map(hotRow).join('') + '</div></section>';
     if (soon.length) h += '<section><h2 class="sh">' + icon('clock', 18) + '<span>Tento týden</span><b class="num">' + soon.length + '</b></h2><div class="stack tight">' + soon.map(function (x) { return taskRow(x, true); }).join('') + '</div></section>';
